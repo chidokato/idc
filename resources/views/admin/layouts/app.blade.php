@@ -160,6 +160,12 @@
                             </a>
                         </li>
                         <li class="nav-item">
+                            <a class="nav-link menu-link {{ request()->routeIs('admin.sso-apps.*') ? 'active' : '' }}" href="{{ route('admin.sso-apps.index') }}">
+                                <i class="ri-apps-2-line"></i>
+                                <span>Cấu hình phần mềm SSO</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
                             <a class="nav-link menu-link" href="{{ url('/') }}" target="_blank">
                                 <i class="ri-external-link-line"></i>
                                 <span>Xem trang chủ</span>

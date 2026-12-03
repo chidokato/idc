@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\ProvinceController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\SharedDbConfigController;
 use App\Http\Controllers\Admin\SliderController;
+use App\Http\Controllers\Admin\SsoAppController;
 use App\Http\Controllers\Frontend\HomeController;
 use App\Http\Controllers\SsoController;
 use Illuminate\Support\Facades\Route;
@@ -52,6 +53,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('shared-db-configs/test-connection', [SharedDbConfigController::class, 'testConnection'])->name('shared-db-configs.test-connection');
         Route::patch('shared-db-configs/{sharedDbConfig}/toggle-status', [SharedDbConfigController::class, 'toggleStatus'])->name('shared-db-configs.toggle-status');
         Route::resource('shared-db-configs', SharedDbConfigController::class)->except(['show']);
+        Route::get('sso-apps', [SsoAppController::class, 'index'])->name('sso-apps.index');
+        Route::post('sso-apps/update-all', [SsoAppController::class, 'updateAll'])->name('sso-apps.update-all');
+        Route::post('sso-apps', [SsoAppController::class, 'store'])->name('sso-apps.store');
+        Route::delete('sso-apps/{id}', [SsoAppController::class, 'destroy'])->name('sso-apps.destroy');
     });
 });
 
