@@ -52,6 +52,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::delete('customers/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');
         Route::post('shared-db-configs/test-connection', [SharedDbConfigController::class, 'testConnection'])->name('shared-db-configs.test-connection');
         Route::patch('shared-db-configs/{sharedDbConfig}/toggle-status', [SharedDbConfigController::class, 'toggleStatus'])->name('shared-db-configs.toggle-status');
+        Route::get('shared-db-users', [SharedDbConfigController::class, 'sharedUsers'])->name('shared-db-users.index');
+        Route::post('shared-db-configs/{sharedDbConfig}/users', [SharedDbConfigController::class, 'storeSharedUser'])->name('shared-db-configs.users.store');
+        Route::put('shared-db-configs/{sharedDbConfig}/users/{userId}', [SharedDbConfigController::class, 'updateSharedUser'])->name('shared-db-configs.users.update');
+        Route::patch('shared-db-configs/{sharedDbConfig}/users/{userId}/toggle-status', [SharedDbConfigController::class, 'toggleSharedUserStatus'])->name('shared-db-configs.users.toggle-status');
         Route::resource('shared-db-configs', SharedDbConfigController::class)->except(['show']);
         Route::get('sso-apps', [SsoAppController::class, 'index'])->name('sso-apps.index');
         Route::post('sso-apps/update-all', [SsoAppController::class, 'updateAll'])->name('sso-apps.update-all');

@@ -106,7 +106,7 @@
                         <li class="nav-item">
                             <a class="nav-link menu-link {{ request()->routeIs('admin.posts.*') && request('type', $type ?? 'Product') === 'Product' ? 'active' : '' }}" href="{{ route('admin.posts.index', ['type' => 'Product']) }}">
                                 <i class="ri-building-2-line"></i>
-                                <span>Dự án BĐS</span>
+                                <span>Dự án</span>
                             </a>
                         </li>
                         <li class="nav-item">
@@ -124,7 +124,7 @@
                         <li class="nav-item">
                             <a class="nav-link menu-link {{ request()->routeIs('admin.menus.*') ? 'active' : '' }}" href="{{ route('admin.menus.index') }}">
                                 <i class="ri-list-check-2"></i>
-                                <span>Menu điều hướng</span>
+                                <span>Menu</span>
                             </a>
                         </li>
                         <li class="nav-item">
@@ -144,33 +144,34 @@
                         <li class="nav-item">
                             <a class="nav-link menu-link {{ request()->routeIs('admin.customers.*') ? 'active' : '' }}" href="{{ route('admin.customers.index') }}">
                                 <i class="ri-team-line"></i>
-                                <span>Khách hàng liên hệ</span>
+                                <span>Khách hàng</span>
                             </a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link menu-link {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}" href="{{ route('admin.settings.index') }}">
                                 <i class="ri-settings-3-line"></i>
-                                <span>Cấu hình website</span>
+                                <span>Cấu hình</span>
                             </a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link menu-link {{ request()->routeIs('admin.shared-db-configs.*') ? 'active' : '' }}" href="{{ route('admin.shared-db-configs.index') }}">
                                 <i class="ri-database-2-line"></i>
-                                <span>Cấu hình DB dùng chung</span>
+                                <span>DB dùng chung</span>
                             </a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link menu-link {{ request()->routeIs('admin.sso-apps.*') ? 'active' : '' }}" href="{{ route('admin.sso-apps.index') }}">
                                 <i class="ri-apps-2-line"></i>
-                                <span>Cấu hình phần mềm SSO</span>
+                                <span>Cấu hình SSO</span>
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link menu-link" href="{{ url('/') }}" target="_blank">
-                                <i class="ri-external-link-line"></i>
-                                <span>Xem trang chủ</span>
+                            <a class="nav-link menu-link {{ request()->routeIs('admin.shared-db-users.*') ? 'active' : '' }}" href="{{ route('admin.shared-db-users.index') }}">
+                                <i class="ri-user-settings-line"></i>
+                                <span>Tài khoản</span>
                             </a>
                         </li>
+                        
                     </ul>
                 </div>
             </div>

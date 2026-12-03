@@ -53,17 +53,18 @@
                         @php
                             $curLoc = current_locale();
                             $locales = supported_locales();
+                            $ssoLoggedIn = session()->has('sso_employee_code') || request()->hasCookie('sso_remember') || Auth::check();
                         @endphp
-                        @if(Auth::check())
-                        <a href="{{ route('admin.dashboard') }}" title="Admin Dashboard">
-                            @if(Auth::user()->avatar)
+                        @if($ssoLoggedIn)
+                        <a href="{{ route('sso.apps') }}" title="Chọn phần mềm làm việc">
+                            @if(Auth::check() && Auth::user()->avatar)
                                 <img src="{{ Auth::user()->avatar }}" alt="user">
                             @else
-                                <span class="cms-avatar-badge">CMS</span>
+                                <span class="cms-avatar-badge">SSO</span>
                             @endif
                         </a>
                         @else
-                        <a href="{{ route('admin.login') }}" title="Admin Login">
+                        <a href="{{ route('sso.login') }}" title="Đăng nhập tập trung">
                             <img src="{{ asset('assets/images/user-icon.png') }}" alt="user">
                         </a>
                         @endif

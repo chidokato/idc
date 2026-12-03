@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -56,6 +57,100 @@ class SharedDbConfigController extends Controller
             ->paginate(15);
 
         return view('admin.shared_db_configs.index', compact('configs'));
+    }
+
+    public function sharedUsers(Request $request): View
+    {
+        $allConfigs = SharedDbConfig::query()
+            ->orderByDesc('is_active')
+            ->orderBy('id')
+            ->get();
+
+        $selectedConfig = null;
+        $users = null;
+        $userLoadError = null;
+        $userColumns = [];
+        $hasEmployeesTable = false;
+
+        if ($allConfigs->isNotEmpty()) {
+            $requestedId = (int) $request->query('config_id', 0);
+            $selectedConfig = $requestedId
+                ? $allConfigs->firstWhere('id', $requestedId)
+                : ($allConfigs->firstWhere('code', 'hcc_izi')
+                    ?? $allConfigs->first(fn ($c) => $c->is_active && $c->hasSharedTable('users'))
+                    ?? $allConfigs->first());
+
+            if ($selectedConfig) {
+                try {
+                    $conn = $selectedConfig->connectSharedDb();
+                    $schema = $conn->getSchemaBuilder();
+
+                    if (!$schema->hasTable('users')) {
+                        $userLoadError = "Database `{$selectedConfig->database}` không có bảng `users`.";
+                    } else {
+                        $userColumns = $schema->getColumnListing('users');
+                        $hasEmployeesTable = $schema->hasTable('employees')
+                            && in_array('employee_id', $userColumns, true);
+
+                        $query = $conn->table('users as u');
+                        if ($hasEmployeesTable) {
+                            $empColumns = $schema->getColumnListing('employees');
+                            $selects = ['u.*'];
+                            if (in_array('employee_code', $empColumns, true)) {
+                                $selects[] = 'e.employee_code';
+                            }
+                            if (in_array('position', $empColumns, true)) {
+                                $selects[] = 'e.position as emp_position';
+                            }
+                            if (in_array('status', $empColumns, true)) {
+                                $selects[] = 'e.status as emp_status';
+                            }
+                            $query->leftJoin('employees as e', 'u.employee_id', '=', 'e.id')
+                                ->select($selects);
+                        } else {
+                            $query->select('u.*');
+                        }
+
+                        $search = trim((string) $request->query('q', ''));
+                        if ($search !== '') {
+                            $like = '%' . $search . '%';
+                            $query->where(function ($q) use ($like, $userColumns, $hasEmployeesTable) {
+                                foreach (['name', 'email', 'phone', 'secondary_phone', 'whatsapp_phone'] as $col) {
+                                    if (in_array($col, $userColumns, true)) {
+                                        $q->orWhere("u.{$col}", 'like', $like);
+                                    }
+                                }
+                                if ($hasEmployeesTable) {
+                                    $q->orWhere('e.employee_code', 'like', $like);
+                                }
+                            });
+                        }
+
+                        $statusFilter = $request->query('status', '');
+                        if (in_array('is_active', $userColumns, true)) {
+                            if ($statusFilter === 'active') {
+                                $query->where('u.is_active', 1);
+                            } elseif ($statusFilter === 'inactive') {
+                                $query->where('u.is_active', 0);
+                            }
+                        }
+
+                        $users = $query->orderByDesc('u.id')->paginate(20)->withQueryString();
+                    }
+                } catch (\Throwable $e) {
+                    $userLoadError = 'Không thể kết nối tới DB `' . $selectedConfig->database . '`: ' . $e->getMessage();
+                }
+            }
+        }
+
+        return view('admin.shared_db_configs.users', compact(
+            'allConfigs',
+            'selectedConfig',
+            'users',
+            'userLoadError',
+            'userColumns',
+            'hasEmployeesTable'
+        ));
     }
 
     public function create(): View
@@ -330,6 +425,153 @@ class SharedDbConfigController extends Controller
             ], 500);
         } finally {
             DB::purge($tempKey);
+        }
+    }
+
+    public function storeSharedUser(Request $request, SharedDbConfig $sharedDbConfig): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'secondary_phone' => ['nullable', 'string', 'max:30'],
+            'whatsapp_phone' => ['nullable', 'string', 'max:30'],
+            'job_title' => ['nullable', 'string', 'max:255'],
+            'permission' => ['nullable', 'integer', 'min:1', 'max:10'],
+            'password' => ['required', 'string', 'min:6', 'max:255'],
+        ]);
+
+        try {
+            $conn = $sharedDbConfig->connectSharedDb();
+            $cols = $conn->getSchemaBuilder()->getColumnListing('users');
+
+            $emailLower = mb_strtolower(trim($validated['email']));
+            if ($conn->table('users')->whereRaw('LOWER(email) = ?', [$emailLower])->exists()) {
+                return back()->withErrors(['email' => "Email {$emailLower} đã tồn tại trong DB {$sharedDbConfig->database}."]);
+            }
+
+            $payload = [
+                'name' => trim($validated['name']),
+                'email' => $emailLower,
+                'password' => Hash::make($validated['password']),
+            ];
+
+            $optional = [
+                'phone' => trim((string) ($validated['phone'] ?? '')) ?: null,
+                'secondary_phone' => trim((string) ($validated['secondary_phone'] ?? '')) ?: null,
+                'whatsapp_phone' => trim((string) ($validated['whatsapp_phone'] ?? '')) ?: null,
+                'job_title' => trim((string) ($validated['job_title'] ?? '')) ?: null,
+                'permission' => (int) ($validated['permission'] ?? 3),
+                'is_active' => $request->boolean('is_active', true) ? 1 : 0,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ];
+
+            foreach ($optional as $col => $val) {
+                if (in_array($col, $cols, true)) {
+                    $payload[$col] = $val;
+                }
+            }
+
+            $conn->table('users')->insert($payload);
+
+            return redirect()
+                ->route('admin.shared-db-users.index', ['config_id' => $sharedDbConfig->id])
+                ->with('success', 'Đã thêm tài khoản mới vào DB dùng chung thành công.');
+        } catch (\Throwable $e) {
+            return back()->withErrors(['db' => 'Lỗi thêm tài khoản: ' . $e->getMessage()]);
+        }
+    }
+
+    public function updateSharedUser(Request $request, SharedDbConfig $sharedDbConfig, int $userId): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'secondary_phone' => ['nullable', 'string', 'max:30'],
+            'whatsapp_phone' => ['nullable', 'string', 'max:30'],
+            'job_title' => ['nullable', 'string', 'max:255'],
+            'permission' => ['nullable', 'integer', 'min:1', 'max:10'],
+            'new_password' => ['nullable', 'string', 'min:6', 'max:255'],
+        ]);
+
+        try {
+            $conn = $sharedDbConfig->connectSharedDb();
+            $cols = $conn->getSchemaBuilder()->getColumnListing('users');
+
+            $existing = $conn->table('users')->where('id', $userId)->first();
+            if (!$existing) {
+                return back()->withErrors(['user' => 'Không tìm thấy tài khoản cần cập nhật.']);
+            }
+
+            $emailLower = mb_strtolower(trim($validated['email']));
+            if ($conn->table('users')->whereRaw('LOWER(email) = ?', [$emailLower])->where('id', '!=', $userId)->exists()) {
+                return back()->withErrors(['email' => "Email {$emailLower} đã được sử dụng bởi tài khoản khác."]);
+            }
+
+            $update = [
+                'name' => trim($validated['name']),
+                'email' => $emailLower,
+            ];
+
+            $optional = [
+                'phone' => trim((string) ($validated['phone'] ?? '')) ?: null,
+                'secondary_phone' => trim((string) ($validated['secondary_phone'] ?? '')) ?: null,
+                'whatsapp_phone' => trim((string) ($validated['whatsapp_phone'] ?? '')) ?: null,
+                'job_title' => trim((string) ($validated['job_title'] ?? '')) ?: null,
+                'permission' => isset($validated['permission']) ? (int) $validated['permission'] : ($existing->permission ?? 3),
+                'is_active' => $request->boolean('is_active') ? 1 : 0,
+                'updated_at' => now(),
+            ];
+
+            foreach ($optional as $col => $val) {
+                if (in_array($col, $cols, true)) {
+                    $update[$col] = $val;
+                }
+            }
+
+            if (!empty($validated['new_password'])) {
+                $update['password'] = Hash::make($validated['new_password']);
+            }
+
+            $conn->table('users')->where('id', $userId)->update($update);
+
+            return redirect()
+                ->route('admin.shared-db-users.index', [
+                    'config_id' => $sharedDbConfig->id,
+                    'q' => $request->input('q'),
+                    'status' => $request->input('status'),
+                ])
+                ->with('success', 'Đã cập nhật tài khoản người dùng thành công.');
+        } catch (\Throwable $e) {
+            return back()->withErrors(['db' => 'Lỗi cập nhật tài khoản: ' . $e->getMessage()]);
+        }
+    }
+
+    public function toggleSharedUserStatus(SharedDbConfig $sharedDbConfig, int $userId): JsonResponse
+    {
+        try {
+            $conn = $sharedDbConfig->connectSharedDb();
+            $user = $conn->table('users')->where('id', $userId)->first();
+            if (!$user) {
+                return response()->json(['message' => 'Không tìm thấy tài khoản.'], 404);
+            }
+
+            $newStatus = empty($user->is_active) ? 1 : 0;
+            $update = ['is_active' => $newStatus];
+            if ($conn->getSchemaBuilder()->hasColumn('users', 'updated_at')) {
+                $update['updated_at'] = now();
+            }
+
+            $conn->table('users')->where('id', $userId)->update($update);
+
+            return response()->json([
+                'is_active' => (bool) $newStatus,
+                'label' => $newStatus ? 'Hoạt động' : 'Đã khóa',
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json(['message' => 'Lỗi: ' . $e->getMessage()], 500);
         }
     }
 

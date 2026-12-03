@@ -46,7 +46,7 @@
                             <th>Bảng dùng chung</th>
                             <th>Tài khoản DB</th>
                             <th style="width: 140px;">Trạng thái</th>
-                            <th class="text-end" style="width: 240px;">Thao tác</th>
+                            <th class="text-end" style="width: 280px;">Thao tác</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -106,6 +106,10 @@
                                 </td>
                                 <td class="text-end">
                                     <div class="d-inline-flex gap-1">
+                                        <a href="{{ route('admin.shared-db-users.index', ['config_id' => $item->id]) }}"
+                                           class="btn btn-sm btn-soft-primary" title="Quản lý tài khoản">
+                                            <i class="ri-user-settings-line"></i> TK
+                                        </a>
                                         <button
                                             type="button"
                                             class="btn btn-sm btn-soft-info js-test-saved"
