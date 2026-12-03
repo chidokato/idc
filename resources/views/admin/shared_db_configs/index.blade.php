@@ -106,10 +106,6 @@
                                 </td>
                                 <td class="text-end">
                                     <div class="d-inline-flex gap-1">
-                                        <a href="{{ route('admin.shared-db-users.index', ['config_id' => $item->id]) }}"
-                                           class="btn btn-sm btn-soft-primary" title="Quản lý tài khoản">
-                                            <i class="ri-user-settings-line"></i> TK
-                                        </a>
                                         <button
                                             type="button"
                                             class="btn btn-sm btn-soft-info js-test-saved"

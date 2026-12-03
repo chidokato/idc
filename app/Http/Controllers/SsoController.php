@@ -242,8 +242,10 @@ class SsoController extends Controller
         }
 
         $localUser = User::where('employee_code', $employeeCode)->first();
-        $effectivePermission = $localUser->permission ?? ($hccUser->permission ?? 6);
-        $isAdmin = (int) $effectivePermission <= 3;
+        if (!$localUser && !empty($profile->primary_email)) {
+            $localUser = User::where('email', mb_strtolower(trim($profile->primary_email)))->first();
+        }
+        $isAdmin = $localUser && $localUser->status === 'active' && (int) $localUser->permission === 1;
 
         $apps = SsoApp::getActiveApps();
         return view('sso.apps', compact('profile', 'apps', 'hccEmployee', 'hccUser', 'isAdmin'));
@@ -291,7 +293,7 @@ class SsoController extends Controller
             $user->email = $payload['email'] ?: ($payload['employee_code'] . '@sso.local');
             $user->phone = $payload['phone'] ?? null;
             $user->password = Hash::make(Str::random(24));
-            $user->permission = (int) ($payload['permission'] ?? 6);
+            $user->permission = 6;
             $user->status = 'active';
             $user->save();
         } else {
@@ -311,7 +313,7 @@ class SsoController extends Controller
         Auth::login($user, true);
         $request->session()->regenerate();
 
-        if ((int) $user->permission < 6) {
+        if ($user->status === 'active' && (int) $user->permission === 1) {
             return redirect()->route('admin.dashboard');
         }
         return redirect()->route('home');

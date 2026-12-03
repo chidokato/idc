@@ -166,7 +166,7 @@
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link menu-link {{ request()->routeIs('admin.shared-db-users.*') ? 'active' : '' }}" href="{{ route('admin.shared-db-users.index') }}">
+                            <a class="nav-link menu-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}" href="{{ route('admin.users.index') }}">
                                 <i class="ri-user-settings-line"></i>
                                 <span>Tài khoản</span>
                             </a>

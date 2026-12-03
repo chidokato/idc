@@ -14,6 +14,11 @@ class AdminAuth
             return redirect()->route('admin.login');
         }
 
+        $user = Auth::user();
+        if ($user->status !== 'active' || (int) $user->permission !== 1) {
+            return redirect()->route('sso.apps');
+        }
+
         return $next($request);
     }
 }
