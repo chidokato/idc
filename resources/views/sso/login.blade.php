@@ -334,11 +334,16 @@
             </div>
 
             <div class="brand-kicker">Indochine Ecosystem</div>
-            <h1 class="brand-title">Cổng Đăng Nhập Tập Trung</h1>
+            <h1 class="brand-title">Cổng Đăng Nhập</h1>
             <div class="gold-divider"></div>
-            <p class="brand-desc">
-                Một tài khoản duy nhất để truy cập toàn bộ hệ thống phần mềm nội bộ: HCC, Marketing, CRM BĐS, Đào tạo &amp; Giỏ hàng dự án.
-            </p>
+
+            <div style="background: rgba(177, 147, 77, 0.14); border: 1px solid rgba(209, 181, 114, 0.45); border-left: 4px solid var(--idc-gold); border-radius: 10px; padding: 14px 16px; margin-top: 20px; font-size: 13px; line-height: 1.6; color: rgba(255, 255, 255, 0.92);">
+                <div style="font-weight: 700; margin-bottom: 4px; color: var(--idc-gold-light);">
+                    <i class="fa-solid fa-circle-info me-1"></i>
+                    Lưu ý: Bắt buộc dùng tài khoản HCC
+                </div>
+                Bạn cần nhập <strong>Email</strong>, <strong>Số điện thoại</strong> hoặc <strong>Mã nhân viên</strong> cùng <strong>mật khẩu tài khoản HCC</strong> (hoặc đăng nhập Google bằng email đã đăng ký trên HCC). Sau khi đăng nhập, hệ thống sẽ chuyển đến trang chọn phần mềm và dùng <strong>Mã nhân viên</strong> để kết nối tự động.
+            </div>
 
             @if(!empty($targetApp))
                 <div class="app-target-badge">
@@ -355,7 +360,7 @@
 
         <div class="brand-footer-note">
             <i class="fa-solid fa-shield-halved me-1" style="color: var(--idc-gold-light);"></i>
-            Xác thực chuẩn hóa theo Mã nhân viên (HCC)
+            Xác thực đồng bộ theo Mã nhân viên (HCC)
         </div>
     </div>
 
@@ -367,7 +372,7 @@
             </a>
         </div>
         <p class="form-subtitle">
-            Nhập <strong>Email</strong>, <strong>Số điện thoại</strong>, <strong>Username</strong> hoặc <strong>Mã nhân viên</strong> đang dùng trên bất kỳ phần mềm nào của Indochine.
+            Vui lòng đăng nhập bằng <strong>tài khoản HCC</strong> của bạn.
         </p>
 
         <form action="{{ route('sso.login.submit') }}" method="POST">
@@ -377,7 +382,7 @@
             @endif
 
             <div class="mb-3">
-                <label for="identifier" class="field-label">Tài khoản đăng nhập</label>
+                <label for="identifier" class="field-label">Tài khoản HCC (Email / SĐT / Mã NV)</label>
                 <div class="input-wrap">
                     <span class="input-icon"><i class="fa-solid fa-user"></i></span>
                     <input type="text"
@@ -385,21 +390,21 @@
                            name="identifier"
                            value="{{ old('identifier') }}"
                            class="input-field"
-                           placeholder="Email / Số điện thoại / Mã NV..."
+                           placeholder="Nhập Email, Số điện thoại hoặc Mã NV HCC..."
                            required
                            autofocus>
                 </div>
             </div>
 
             <div class="mb-4">
-                <label for="password" class="field-label">Mật khẩu</label>
+                <label for="password" class="field-label">Mật khẩu HCC</label>
                 <div class="input-wrap">
                     <span class="input-icon"><i class="fa-solid fa-lock"></i></span>
                     <input type="password"
                            id="password"
                            name="password"
                            class="input-field"
-                           placeholder="Nhập mật khẩu của bạn"
+                           placeholder="Nhập mật khẩu tài khoản HCC"
                            required>
                     <button type="button" class="eye-btn" onclick="togglePassword()" tabindex="-1" title="Hiện/ẩn mật khẩu">
                         <i class="fa-regular fa-eye" id="toggleEyeIcon"></i>

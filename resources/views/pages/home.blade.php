@@ -40,10 +40,10 @@
         <div class="cover-title-home">
             <div class="text-start">
                 <div class="cover-title">
-                    <h2><span class="cover-title-filled text-main">DỰ ÁN TRỌNG ĐIỂM</span></h2>
+                    <h2><span class="cover-title-filled text-main">{{ __('site.featured_projects') }}</span></h2>
                 </div>
                 <div class="cover-descip">
-                    <p>Những dự án mang dấu ấn INDOCHINE, được phát triển kinh doanh và phân phối độc quyền bởi INDOCHINE</p>
+                    <p>{{ __('site.featured_projects_desc') }}</p>
                 </div>
             </div>
         </div>
@@ -67,7 +67,7 @@
 
         <div class="load-more text-center mt-4 pt-2">
             <div class="cta-btn ir">
-                <a class="" target="_blank" href="du-an"><span class="cta-text font-weight-semibold">Xem tất cả</span><span class="cta-ico"><i class="icon-next"></i></span></a>
+                <a class="" target="_blank" href="{{ locale_url('du-an') }}"><span class="cta-text font-weight-semibold">{{ __('site.view_all') }}</span><span class="cta-ico"><i class="icon-next"></i></span></a>
             </div>
         </div>
     </div>
@@ -79,7 +79,7 @@
         <div class="cover-title-home">
             <div class="text-start">
                 <div class="cover-title">
-                    <h2><span class="cover-title-filled text-main">DỰ ÁN TOÀN QUỐC</span></h2>
+                    <h2><span class="cover-title-filled text-main">{{ __('site.nationwide_projects') }}</span></h2>
                 </div>
             </div>
         </div>
@@ -89,23 +89,25 @@
                 @if($key % 2 == 0)
                 <div class="col-lg-3">
                     <div class="card-overlay-flex">
-                        <a class="card-overlay card-overlay-sm outline-effect" href="location/{{$provinces[$key]->slug}}">
+                        <a class="card-overlay card-overlay-sm outline-effect" href="{{ locale_url('location/' . $provinces[$key]->slug) }}">
                             <span class="card-overlay-img"><img src="assets/images/space-2.gif" alt="" class="w-100 thumb" style="background-image: url('data/images/{{$provinces[$key]->img}}');"></span>
                             <div class="card-overlay-body">
                                 <h2><span>{{$provinces[$key]->name}}</span></h2>
-                                <div>{{ count($provinces[$key]->Post) }} sản phẩm</div>
+                                <div>{{ count($provinces[$key]->Post) }} {{ __('site.products_count') }}</div>
                             </div>
                         </a>
                     </div>
+                    @if(isset($provinces[$key+1]))
                     <div class="card-overlay-flex">
-                        <a class="card-overlay card-overlay-sm outline-effect" href="location/{{$provinces[$key+1]->slug}}">
+                        <a class="card-overlay card-overlay-sm outline-effect" href="{{ locale_url('location/' . $provinces[$key+1]->slug) }}">
                             <span class="card-overlay-img"><img src="assets/images/space-2.gif" alt="" class="w-100 thumb" style="background-image: url('data/images/{{$provinces[$key+1]->img}}');"></span>
                             <div class="card-overlay-body">
                                 <h2><span>{{$provinces[$key+1]->name}}</span></h2>
-                                <div>{{ count($provinces[$key+1]->Post) }} sản phẩm</div>
+                                <div>{{ count($provinces[$key+1]->Post) }} {{ __('site.products_count') }}</div>
                             </div>
                         </a>
                     </div>
+                    @endif
                 </div>
                 @endif
                 @endforeach               
@@ -120,10 +122,10 @@
         <div class="cover-title-home">
             <div class="text-start">
                 <div class="cover-title">
-                    <h2><span class="cover-title-filled text-main">TIN TỨC</span></h2>
+                    <h2><span class="cover-title-filled text-main">{{ __('site.news') }}</span></h2>
                 </div>
                 <div class="cover-descip">
-                    <p>Cập nhật những thông tin mới nhất từ INDOCHINE và thị trường bất động sản</p>
+                    <p>{{ __('site.news_desc') }}</p>
                 </div>
             </div>
         </div>
@@ -133,7 +135,7 @@
                 @if($key==0)
                 <div class="col-md-6">
                     <div class="card-overlay-flex">
-                        <a class="card-overlay card-overlay-sm outline-effect" href="{{$val->category->slug}}/{{$val->slug}}">
+                        <a class="card-overlay card-overlay-sm outline-effect" href="{{ locale_url($val->category->slug.'/'.$val->slug) }}">
                             <span class="card-overlay-img"><img src="assets/images/space-3.gif" alt="" class="w-100 thumb" style="background-image: url('data/images/{{$val->img}}');"></span>
                             <div class="card-overlay-body">
                                 <h3>{{$val->name}}</h3>
@@ -147,7 +149,7 @@
                 <div class="col-md-6">
                     @foreach($news as $key => $val)
                     @if($key>0)
-                    <a href="{{$val->category->slug}}/{{$val->slug}}" class="news-item">
+                    <a href="{{ locale_url($val->category->slug.'/'.$val->slug) }}" class="news-item">
                         <span><img src="assets/images/space-1.gif" style="background-image: url('data/images/{{$val->img}}')" alt="" class="w-100 thumb"></span>
                         <div class="news-item-body">
                             <p class="mb-0 text-truncate-set text-truncate-set-3">{{$val->name}} </p>
@@ -160,7 +162,7 @@
         </div>
         <div class="load-more text-center mt-4 pt-2">
             <div class="cta-btn ir">
-                <a class="" href="tin-tuc"><span class="cta-text font-weight-semibold">Xem tất cả</span><span class="cta-ico"><i class="icon-next"></i></span></a>
+                <a class="" href="{{ locale_url('tin-tuc') }}"><span class="cta-text font-weight-semibold">{{ __('site.view_all') }}</span><span class="cta-ico"><i class="icon-next"></i></span></a>
             </div>
         </div>
     </div>

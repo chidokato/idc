@@ -116,7 +116,7 @@ class SharedDbConfigController extends Controller
 
         return redirect()
             ->route('admin.shared-db-configs.index')
-            ->with('Success', 'Thêm cấu hình DB dùng chung thành công.');
+            ->with('success', 'Thêm cấu hình DB dùng chung thành công.');
     }
 
     public function edit(SharedDbConfig $sharedDbConfig): View
@@ -177,7 +177,7 @@ class SharedDbConfigController extends Controller
 
         return redirect()
             ->route('admin.shared-db-configs.index')
-            ->with('Success', 'Cập nhật cấu hình DB dùng chung thành công.');
+            ->with('success', 'Cập nhật cấu hình DB dùng chung thành công.');
     }
 
     public function destroy(SharedDbConfig $sharedDbConfig): RedirectResponse
@@ -186,7 +186,7 @@ class SharedDbConfigController extends Controller
 
         return redirect()
             ->route('admin.shared-db-configs.index')
-            ->with('Success', 'Đã xóa cấu hình DB dùng chung.');
+            ->with('success', 'Đã xóa cấu hình DB dùng chung.');
     }
 
     public function toggleStatus(SharedDbConfig $sharedDbConfig): JsonResponse

@@ -328,3 +328,168 @@ header .navbar-brand{ left:0; right:0; }
 
 header .navbar-expand-lg .navbar-nav .dropdown .dropdown-menu{ top:79px }
 header.active .navbar-expand-lg .navbar-nav .dropdown .dropdown-menu{ top: 64px; }
+
+/* Header tools & language switcher */
+.navbar-nav .nav-item.nav-item-tools {
+	width: auto;
+	min-width: 170px;
+}
+.navbar-nav .nav-item .icon-header {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 8px;
+	width: 100%;
+}
+.cms-avatar-badge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 30px;
+	height: 30px;
+	border-radius: 50%;
+	background: var(--sub-color, #b1934d);
+	color: #fff;
+	font-size: 11px;
+	font-weight: 700;
+	border: 2px solid #fff;
+}
+.lang-switcher {
+	position: relative;
+	margin-left: 2px;
+}
+.lang-switcher .lang-toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	height: 30px;
+	padding: 0 10px;
+	border-radius: 999px;
+	border: 1px solid rgba(255, 255, 255, 0.35);
+	background: rgba(255, 255, 255, 0.08);
+	color: #fff !important;
+	font-family: var(--body-fontface), sans-serif;
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: 0.4px;
+	text-decoration: none;
+	transition: background-color .2s ease, border-color .2s ease, color .2s ease;
+}
+.lang-switcher .lang-toggle:hover,
+.lang-switcher .lang-toggle[aria-expanded="true"] {
+	background: rgba(177, 147, 77, 0.22);
+	border-color: var(--sub-color, #b1934d);
+	color: #fff !important;
+}
+.lang-switcher .lang-chevron {
+	transition: transform .2s ease;
+	opacity: 0.85;
+}
+.lang-switcher .lang-toggle[aria-expanded="true"] .lang-chevron {
+	transform: rotate(180deg);
+}
+header .navbar-expand-lg .navbar-nav .lang-switcher.dropdown .lang-dropdown-menu,
+header.active .navbar-expand-lg .navbar-nav .lang-switcher.dropdown .lang-dropdown-menu {
+	position: absolute;
+	top: calc(100% + 10px);
+	right: 0;
+	left: auto;
+	min-width: 185px;
+	padding: 6px;
+	margin: 0;
+	background: #ffffff;
+	border: 1px solid rgba(15, 26, 51, 0.1);
+	border-radius: 10px;
+	box-shadow: 0 12px 28px rgba(15, 26, 51, 0.18);
+	z-index: 2100;
+}
+.lang-switcher .lang-dropdown-menu li {
+	display: block;
+	width: 100%;
+	margin: 0;
+}
+.lang-switcher .lang-dropdown-menu li + li {
+	margin-top: 2px;
+}
+.lang-switcher .lang-item {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	width: 100%;
+	padding: 8px 10px;
+	border-radius: 6px;
+	font-family: var(--body-fontface), sans-serif;
+	font-size: 13px;
+	line-height: 1.3;
+	color: #1f2937 !important;
+	background: transparent;
+	transition: background-color .15s ease, color .15s ease;
+}
+.lang-switcher .lang-item-left {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+}
+.lang-switcher .lang-code {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 26px;
+	height: 20px;
+	padding: 0 5px;
+	border-radius: 4px;
+	background: #eef1f6;
+	color: var(--main-color, #1a2c5e);
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.3px;
+}
+.lang-switcher .lang-name {
+	font-weight: 500;
+}
+.lang-switcher .lang-item:hover,
+.lang-switcher .lang-item:focus {
+	background-color: #f4f6fa !important;
+	color: var(--main-color, #1a2c5e) !important;
+}
+.lang-switcher .lang-item.active {
+	background-color: rgba(26, 44, 94, 0.08) !important;
+	color: var(--main-color, #1a2c5e) !important;
+	font-weight: 600;
+}
+.lang-switcher .lang-item.active .lang-code {
+	background: var(--main-color, #1a2c5e);
+	color: #ffffff;
+}
+.lang-switcher .lang-item.active .lang-name {
+	font-weight: 600;
+}
+.lang-switcher .lang-check {
+	color: var(--sub-color, #b1934d);
+	flex-shrink: 0;
+}
+header .navbar .navbar-nav.collapse .nav-item.nav-item-tools:hover .lang-dropdown-menu:not(.show) {
+	display: none !important;
+}
+header .navbar .navbar-nav.collapse .nav-item.nav-item-tools .lang-switcher:hover .lang-dropdown-menu,
+.lang-switcher .lang-dropdown-menu.show {
+	display: block !important;
+	animation: dropdown .2s ease-out !important;
+}
+.lang-switcher .lang-dropdown-menu::before {
+	content: '';
+	position: absolute;
+	top: -12px;
+	left: 0;
+	right: 0;
+	height: 12px;
+}
+@media (max-width: 991.98px) {
+	.navbar-nav .nav-item.nav-item-tools {
+		width: 100%;
+	}
+	.navbar-nav .nav-item .icon-header {
+		justify-content: center;
+	}
+}

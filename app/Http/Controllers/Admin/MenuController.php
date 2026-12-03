@@ -3,140 +3,65 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use Session;
-use Illuminate\Support\Str;
-
 use App\Models\Menu;
+use App\Traits\SavesTranslations;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Image;
-use File;
+
 class MenuController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
+    use SavesTranslations;
+
     public function index()
     {
-        $menu = Menu::orderBy('view', 'asc')->get();
-        return view('admin.menu.index', compact('menu'));
+        $items = Menu::with('translations')->orderBy('view', 'asc')->orderBy('id', 'asc')->get();
+        return view('admin.menus.index', compact('items'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function create()
     {
-        $menu = Menu::get();
-        return view('admin.menu.create', compact('menu'));
+        $parents = Menu::with('translations')->orderBy('view', 'asc')->get();
+        $item = new Menu();
+        return view('admin.menus.form', compact('item', 'parents'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
     public function store(Request $request)
     {
-        $data = $request->all();
-        // dd($data);
         $menu = new Menu();
-        $menu->user_id = Auth::User()->id;
-        $menu->parent = $data['parent'];
-        $menu->name = $data['name'];
-        if($data['slug']==''){
-            $menu->slug = Str::slug($data['name'], '-');
-        }else{
-            $menu->slug = $data['slug'];
-        }
+        $menu->user_id = Auth::id();
+        $menu->parent = (int) $request->input('parent', 0);
+        $menu->view = (int) $request->input('view', 0);
 
-        if ($request->hasFile('img')) {
-            $file = $request->file('img');
-            $filename = $file->getClientOriginalName();
-            while(file_exists("data/menu/".$filename)){$filename = rand(0,99)."_".$filename;}
-            $img = Image::make($file)->resize(800, 800, function ($constraint) {$constraint->aspectRatio();})->save(public_path('data/menu/800/'.$filename));
-            $menu->img = $filename;
-        }
-
+        $this->syncTranslations($menu, $request, ['name', 'slug'], 'name');
         $menu->save();
-        return redirect('admin/menu')->with('success','updated successfully');
+
+        return redirect()->route('admin.menus.index')->with('success', 'Tạo menu thành công!');
     }
 
-    /**
-     * Display the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function show($id)
+    public function edit(Menu $menu)
     {
-
+        $menu->load('translations');
+        $parents = Menu::with('translations')->where('id', '!=', $menu->id)->orderBy('view', 'asc')->get();
+        return view('admin.menus.form', ['item' => $menu, 'parents' => $parents]);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function edit($id)
+    public function update(Request $request, Menu $menu)
     {
-        $data = Menu::find($id);
-        $menu = Menu::get();
-        return view('admin.menu.edit', compact('data', 'menu'));
-    }
+        $parent = (int) $request->input('parent', 0);
+        if ($parent !== $menu->id) {
+            $menu->parent = $parent;
+        }
+        $menu->view = (int) $request->input('view', 0);
 
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function update(Request $request, $id)
-    {
-        $data = $request->all();
-        // dd($data);
-        $menu = Menu::find($id);
-        if ($id != $data['parent']) {
-            $menu->parent = $data['parent'];
-        }
-        $menu->name = $data['name'];
-        if($data['slug']==''){
-            $menu->slug = Str::slug($data['name'], '-');
-        }else{
-            $menu->slug = $data['slug'];
-        }
-        // thêm ảnh
-        if ($request->hasFile('img')) {
-            if(File::exists('data/menu/800/'.$menu->img)) { File::delete('data/menu/800/'.$menu->img); } // xóa ảnh cũ
-            $file = $request->file('img');
-            $filename = $file->getClientOriginalName();
-            while(file_exists("data/menu/".$filename)){$filename = rand(0,99)."_".$filename;}
-            $img = Image::make($file)->resize(800, 800, function ($constraint) {$constraint->aspectRatio();})->save(public_path('data/menu/800/'.$filename));
-            $menu->img = $filename;
-        }
-        // thêm ảnh
+        $this->syncTranslations($menu, $request, ['name', 'slug'], 'name');
         $menu->save();
-        return redirect()->back();
+
+        return redirect()->route('admin.menus.index')->with('success', 'Cập nhật menu thành công!');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy($id)
+    public function destroy(Menu $menu)
     {
-        $menu = Menu::find($id);
-        if(File::exists('data/menu/800/'.$menu->img)) { File::delete('data/menu/800/'.$menu->img); } // xóa ảnh cũ
         $menu->delete();
-        return redirect()->back();
+        return redirect()->route('admin.menus.index')->with('success', 'Đã xóa menu!');
     }
 }

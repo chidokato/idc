@@ -1,5 +1,5 @@
 <!doctype html>
-<html>
+<html lang="{{ current_locale() }}">
 <head>
     <!-- seo -->
     <base href="{{asset('')}}">
@@ -12,10 +12,13 @@
     <meta name="robots" content="@yield('robots')"/>
     <link rel="shortcut icon" href="data/images/{{$setting->favicon}}" />
     <link rel="canonical" href="@yield('url')"/>
-    <link rel="alternate" href="{{asset('')}}" hreflang="vi-vn" />
+    @foreach(supported_locales() as $locCode => $locMeta)
+    <link rel="alternate" href="{{ switch_locale_url($locCode, $post ?? null, $data ?? null) }}" hreflang="{{ $locMeta['hreflang'] }}" />
+    @endforeach
+    <link rel="alternate" href="{{ switch_locale_url('vi', $post ?? null, $data ?? null) }}" hreflang="x-default" />
     <!-- and seo -->
     <!-- og -->
-    <meta property="og:locale" content="vi_VN" />
+    <meta property="og:locale" content="{{ current_locale() }}" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="@yield('title')" />
     <meta property="og:description" content="@yield('description')" />
@@ -87,7 +90,7 @@
     
     @yield('js')
 
-    @include('admin.alert')
+    @include('admin.partials.alert')
 
     {!! $setting->footer !!}
 </body>

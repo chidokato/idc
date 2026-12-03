@@ -1,0 +1,150 @@
+.app-search .form-control {
+    min-width: 240px;
+}
+
+.status-toggle {
+    position: relative;
+    width: 42px;
+    height: 22px;
+    border: 0;
+    border-radius: 999px;
+    transition: all 0.2s ease;
+}
+
+.status-toggle::before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+}
+
+.status-toggle.is-active {
+    background: #10b981;
+}
+
+.status-toggle.is-inactive {
+    background: #f06548;
+}
+
+.status-toggle.is-active::before {
+    transform: translateX(20px);
+}
+
+.status-toggle:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.status-toggle-label {
+    min-width: 44px;
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+}
+
+.sort-order-input {
+    width: 58px;
+    min-width: 58px;
+    padding-left: 8px;
+    padding-right: 8px;
+    text-align: center;
+}
+
+.ck-editor__editable_inline {
+    min-height: 320px;
+}
+
+.ck-editor__editable_inline .ck-content p,
+.ck.ck-editor__editable_inline p {
+    margin-top: 0;
+    margin-bottom: 12px;
+}
+
+.ck-editor__editable_inline .ck-content p:last-child,
+.ck.ck-editor__editable_inline p:last-child {
+    margin-bottom: 0;
+}
+
+.app-menu.navbar-menu {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 0 !important;
+}
+
+.app-menu.navbar-menu .navbar-brand-box {
+    flex-shrink: 0;
+}
+
+.app-menu.navbar-menu #scrollbar {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto !important;
+    overflow-y: auto;
+}
+
+.sidebar-user-box {
+    margin-top: auto;
+    flex-shrink: 0;
+    padding: 10px 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    position: relative;
+    z-index: 2;
+}
+
+.sidebar-user-toggle {
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 0;
+    background: transparent;
+    transition: background-color 0.2s ease;
+}
+
+.sidebar-user-toggle:hover,
+.sidebar-user-toggle:focus,
+.sidebar-user-toggle[aria-expanded="true"] {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.sidebar-user-email {
+    color: rgba(255, 255, 255, 0.65);
+}
+
+[data-sidebar-size="sm"] .sidebar-user-box {
+    padding: 10px 6px;
+}
+
+[data-sidebar-size="sm"] .sidebar-user-toggle > span {
+    justify-content: center;
+}
+
+[data-sidebar-size="sm"] .sidebar-user-info {
+    display: none;
+}
+
+/* Compact Topbar */
+#page-topbar,
+#page-topbar .navbar-header,
+#page-topbar .header-item {
+    height: 48px !important;
+}
+
+.navbar-brand-box {
+    height: 48px !important;
+    line-height: 48px !important;
+}
+
+.page-content {
+    padding-top: calc(48px + 12px) !important;
+}
+
+.page-title-box {
+    margin: -12px -24px 12px -24px !important;
+    padding: 8px 24px !important;
+}

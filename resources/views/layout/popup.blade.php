@@ -9,7 +9,7 @@
         </div>
         <div class="hotline-bar click_popup">
             <a href="javascript:void(0)">
-                <span class="text-hotline">Bảng giá</span>
+                <span class="text-hotline">{{ __('site.price_list') }}</span>
             </a>
         </div>
     </div>
@@ -55,24 +55,24 @@
 <div id="popup-banggia" class="popup-overlay">
     <div class="popup-content">
         <span class="close-popup">&times;</span>
-        <h3>NHẬN BẢNG GIÁ</h3>
-        <form id="validateForm" method="post" action="question">
+        <h3>{{ __('site.get_price_list') }}</h3>
+        <form id="validateForm" method="post" action="{{ locale_url('question') }}">
         @csrf
             <input type="hidden" id="current-url" name="url" value="">
             <label>
-                <input type="text" name="name" placeholder="Họ và Tên (*)">
+                <input type="text" name="name" placeholder="{{ __('site.full_name_required') }}">
             </label>
             <label>
-                <input type="text" name="phone" placeholder="Số điện thoại (*)">
+                <input type="text" name="phone" placeholder="{{ __('site.phone_required') }}">
             </label>
             <label>
-                <input type="text" name="email" placeholder="Địa chỉ email">
+                <input type="text" name="email" placeholder="{{ __('site.email_address') }}">
             </label>
             <label>
-                <input type="text" name="content" placeholder="Dự án quan tâm">
+                <input type="text" name="content" placeholder="{{ __('site.interested_project') }}">
             </label>
-            <p class="sub">(*) Bằng việc nhấn vào "nhận báo giá". Quý khách đồng ý với <a target="_blank" href="https://indochinerealestate.vn/tin-noi-bo/chinh-sach-bao-mat-thong-tin-indochine-real-estate">Chính sách bảo mật thông tin </a> của chúng tôi.</p>
-            <button class="btn btn-circle" type="submit">Nhận báo giá</button>
+            <p class="sub">{{ __('site.privacy_agree_prefix') }} <a target="_blank" href="https://indochinerealestate.vn/tin-noi-bo/chinh-sach-bao-mat-thong-tin-indochine-real-estate">{{ __('site.privacy_policy') }}</a> {{ __('site.privacy_agree_suffix') }}</p>
+            <button class="btn btn-circle" type="submit">{{ __('site.submit_quote') }}</button>
         </form>
     </div>
 </div>

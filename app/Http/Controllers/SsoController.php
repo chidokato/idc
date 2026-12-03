@@ -41,9 +41,6 @@ class SsoController extends Controller
         if (session()->has('sso_employee_code')) {
             $profile = DB::table('sso_profiles')->where('employee_code', session('sso_employee_code'))->first();
             if ($profile) {
-                if (!$profile->standardized_at) {
-                    return redirect()->route('sso.profile');
-                }
                 if ($appKey) {
                     return $this->redirectToApp($appKey, $profile);
                 }
@@ -72,7 +69,7 @@ class SsoController extends Controller
             }
         }
 
-        $result = $this->ssoService->attemptMultiSystemLogin(
+        $result = $this->ssoService->attemptHccLogin(
             $request->input('identifier'),
             $request->input('password')
         );
@@ -87,18 +84,12 @@ class SsoController extends Controller
         session([
             'sso_employee_code' => $profile->employee_code,
             'sso_hcc_user_id' => $result['hcc_user']->id ?? null,
-            'sso_matched_source' => $result['matched_source'],
+            'sso_hcc_employee_id' => $result['hcc_employee']->id ?? null,
+            'sso_matched_source' => $result['matched_source'] ?? 'hcc',
         ]);
 
         if ($request->boolean('remember', true)) {
             $this->queueRememberCookie($request, $profile->employee_code, $result['hcc_user']->id ?? null);
-        }
-
-        // Always direct to profile standardization page on login if not yet standardized,
-        // or if user hasn't confirmed their unified email/phone yet.
-        if (!$profile->standardized_at) {
-            return redirect()->route('sso.profile')
-                ->with('info', 'Vui lòng kiểm tra và chuẩn hóa thông tin Email / Số điện thoại dùng chung cho toàn hệ thống.');
         }
 
         $pendingApp = session()->pull('sso_pending_app');
@@ -149,14 +140,10 @@ class SsoController extends Controller
         session([
             'sso_employee_code' => $profile->employee_code,
             'sso_hcc_user_id' => $result['hcc_user']->id ?? null,
+            'sso_hcc_employee_id' => $result['hcc_employee']->id ?? null,
             'sso_matched_source' => 'google',
         ]);
         $this->queueRememberCookie(request(), $profile->employee_code, $result['hcc_user']->id ?? null);
-
-        if (!$profile->standardized_at) {
-            return redirect()->route('sso.profile')
-                ->with('info', 'Vui lòng kiểm tra và chuẩn hóa thông tin Email / Số điện thoại dùng chung cho toàn hệ thống.');
-        }
 
         $pendingApp = session()->pull('sso_pending_app');
         if ($pendingApp) {
@@ -223,7 +210,7 @@ class SsoController extends Controller
         }
 
         return redirect()->route('sso.apps')
-            ->with('success', 'Đã chuẩn hóa và đồng bộ thông tin đăng nhập thành công!');
+            ->with('success', 'Đã đồng bộ thông tin đăng nhập thành công!');
     }
 
     public function apps(Request $request)
@@ -234,14 +221,32 @@ class SsoController extends Controller
             return redirect()->route('sso.login');
         }
 
-        $profile = DB::table('sso_profiles')->where('employee_code', $employeeCode)->first();
+        $hccEmployee = $this->ssoService->resolveHccEmployee($employeeCode, null, null);
+        $hccUser = $hccEmployee
+            ? $this->ssoService->getHccConnection()->table('users')->where('employee_id', $hccEmployee->id)->first()
+            : null;
+
+        if ($hccEmployee) {
+            $profile = $this->ssoService->getOrCreateSsoProfile($hccEmployee, $hccUser);
+            session([
+                'sso_hcc_user_id' => $hccUser->id ?? session('sso_hcc_user_id'),
+                'sso_hcc_employee_id' => $hccEmployee->id,
+            ]);
+        } else {
+            $profile = DB::table('sso_profiles')->where('employee_code', $employeeCode)->first();
+        }
+
         if (!$profile) {
             session()->forget('sso_employee_code');
             return redirect()->route('sso.login');
         }
 
+        $localUser = User::where('employee_code', $employeeCode)->first();
+        $effectivePermission = $localUser->permission ?? ($hccUser->permission ?? 6);
+        $isAdmin = (int) $effectivePermission <= 3;
+
         $apps = SsoApp::getActiveApps();
-        return view('sso.apps', compact('profile', 'apps'));
+        return view('sso.apps', compact('profile', 'apps', 'hccEmployee', 'hccUser', 'isAdmin'));
     }
 
     public function launch(Request $request, string $app)
@@ -307,7 +312,7 @@ class SsoController extends Controller
         $request->session()->regenerate();
 
         if ((int) $user->permission < 6) {
-            return redirect()->route('admin');
+            return redirect()->route('admin.dashboard');
         }
         return redirect()->route('home');
     }
@@ -315,12 +320,19 @@ class SsoController extends Controller
     public function logout(Request $request)
     {
         Cookie::queue(Cookie::forget('sso_remember'));
-        session()->forget(['sso_employee_code', 'sso_hcc_user_id', 'sso_matched_source', 'sso_pending_app', 'sso_pending_redirect']);
+        session()->forget([
+            'sso_employee_code',
+            'sso_hcc_user_id',
+            'sso_hcc_employee_id',
+            'sso_matched_source',
+            'sso_pending_app',
+            'sso_pending_redirect',
+        ]);
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('home')->with('success', 'Bạn đã đăng xuất khỏi hệ thống.');
+        return redirect()->route('sso.login')->with('success', 'Bạn đã đăng xuất khỏi hệ thống.');
     }
 
     private function queueRememberCookie(Request $request, string $employeeCode, ?int $hccUserId = null): void
@@ -350,12 +362,22 @@ class SsoController extends Controller
             return null;
         }
         $app = strtolower(trim($app));
+        if ($app === 'main') {
+            return 'main';
+        }
         return array_key_exists($app, SsoApp::getActiveApps()) ? $app : null;
     }
 
     private function redirectToApp(string $appKey, object $profile)
     {
-        $appConfig = SsoApp::findActiveByKey($appKey);
+        if ($appKey === 'main') {
+            $appConfig = config('sso.apps.main');
+            if (app()->environment('local')) {
+                $appConfig['url'] = rtrim(url('/'), '/');
+            }
+        } else {
+            $appConfig = SsoApp::findActiveByKey($appKey);
+        }
         abort_unless($appConfig, 404, 'Ứng dụng không tồn tại hoặc đang tạm khóa.');
         $hccUser = null;
         if (session('sso_hcc_user_id')) {

@@ -1,5 +1,7 @@
 <?php
 
+use Astrotomic\Translatable\Validation\RuleFactory;
+
 return [
 
     /*
@@ -11,14 +13,11 @@ return [
     |
     */
     'locales' => [
-        'en',
-        'fr',
-        'es' => [
-            'MX', // mexican spanish
-            'CO', // colombian spanish
-        ],
         'vi',
-        'cn'
+        'en',
+        'zh',
+        'ko',
+        'ja',
     ],
 
     /*
@@ -58,7 +57,7 @@ return [
     | $useTranslationFallback when defined
     |
     */
-    'use_fallback' => false,
+    'use_fallback' => true,
 
     /*
     |--------------------------------------------------------------------------
@@ -86,7 +85,7 @@ return [
     | is used first. So "es" will be checked before "es_MX".
     |
     */
-    'fallback_locale' => 'en',
+    'fallback_locale' => 'vi',
 
     /*
     |--------------------------------------------------------------------------
@@ -144,8 +143,20 @@ return [
      *
      */
     'rule_factory' => [
-        'format' => \Astrotomic\Translatable\Validation\RuleFactory::FORMAT_ARRAY,
+        'format' => RuleFactory::FORMAT_ARRAY,
         'prefix' => '%',
         'suffix' => '%',
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Translation Wrapper
+    |--------------------------------------------------------------------------
+    | Defines the wrapper for translations when creating multiple translations.
+    | It is set to null by default, so each locale will be model's property.
+    | If you want to wrap the translations with their respective locales inside
+    | a separate model's property, just set it here.
+    |
+     */
+    'translations_wrapper' => null,
 ];

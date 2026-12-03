@@ -31,9 +31,9 @@ return [
     ],
 
     'google' => [
-        'client_id' => '30286808649-cmqk1ju3i57g86gaecrbmc9q4oui33fg.apps.googleusercontent.com',
-        'client_secret' => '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',
-        'redirect' => '/auth/google/callback',
+        'client_id' => env('GOOGLE_CLIENT_ID', '30286808649-cmqk1ju3i57g86gaecrbmc9q4oui33fg.apps.googleusercontent.com'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET', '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'),
+        'redirect' => env('GOOGLE_REDIRECT', '/auth/google/callback'),
     ],
 
 ];

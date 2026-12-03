@@ -50,30 +50,30 @@
         <div class="col-md-12">
             <nav aria-label="breadcrumb" class="main-breadcrumb">
                 <ol class="breadcrumb">
-                    <li class="breadcrumb-item"><a href="{{asset('')}}">Indochine</a></li>
-                    <li class="breadcrumb-item"><a href="{{$post->category->slug}}">{{$post->category->name}}</a></li>
+                    <li class="breadcrumb-item"><a href="{{ locale_url('/') }}">Indochine</a></li>
+                    <li class="breadcrumb-item"><a href="{{ locale_url($post->category->slug) }}">{{$post->category->name}}</a></li>
                     <li class="breadcrumb-item active" aria-current="page">{{$post->name}}</li>
                 </ol>
                 <div class="sub">
-                    @if($post->monopoly == 1)<span class="bg-secondary">Độc quyền <i class="ms-1 icon-check"></i></span>@endif
-                    @if($post->for_sale == 1)<span class="bg-secondary">Đang mở bán <i class="ms-1 icon-check"></i></span>@endif
-                    @if($post->new_product == 1)<span class="bg-secondary">Mới ra mắt <i class="ms-1 icon-check"></i></span>@endif
+                    @if($post->monopoly == 1)<span class="bg-secondary">{{ __('site.monopoly') }} <i class="ms-1 icon-check"></i></span>@endif
+                    @if($post->for_sale == 1)<span class="bg-secondary">{{ __('site.for_sale') }} <i class="ms-1 icon-check"></i></span>@endif
+                    @if($post->new_product == 1)<span class="bg-secondary">{{ __('site.new_launch') }} <i class="ms-1 icon-check"></i></span>@endif
                 </div>
             </nav>
             <div class="heading">
                 <div class="left">
                     <h1 class="text-uppercase title-cat">{{$post->name}}</h1>
-                    <div class="address"><i class="icon-location me-1"></i> {{$post->address}}{{ $post->street_id ? ', '.$post->Street->name:'' }}{{$post->ward_id? ', '.$post->Ward->name:''}}{{', '.$post->District->name}}{{', '.$post->Province->name}} <a target="_blank" href="{{$post->maps ? $post->maps:''}}">Xem trên bản đồ</a></div>
+                    <div class="address"><i class="icon-location me-1"></i> {{$post->address}}{{ $post->street_id ? ', '.$post->Street?->name:'' }}{{$post->ward_id? ', '.$post->Ward?->name:''}}{{', '.$post->District?->name}}{{', '.$post->Province?->name}} <a target="_blank" href="{{$post->maps ? $post->maps:''}}">{{ __('site.view_on_map') }}</a></div>
                 </div>
                 <div class="right">
-                    <div class="price"> <span style="font-size: 1.2rem;">Giá: </span>
-                        {{$post->price >= 1000000000?$post->price/1000000000 . ' Tỷ': ($post->price? $post->price/1000000 . ' Triệu':'Liên hệ') }}
-                        {{$post->price_max >= 1000000000? ' - ' . $post->price_max/1000000000 . ' Tỷ':($post->price_max?' - ' . $post->price_max/1000000 . ' Triệu':'')}}
+                    <div class="price"> <span style="font-size: 1.2rem;">{{ __('site.price') }}: </span>
+                        {{$post->price >= 1000000000?$post->price/1000000000 . ' ' . __('site.billion'): ($post->price? $post->price/1000000 . ' ' . __('site.million'):__('site.contact_price')) }}
+                        {{$post->price_max >= 1000000000? ' - ' . $post->price_max/1000000000 . ' ' . __('site.billion'):($post->price_max?' - ' . $post->price_max/1000000 . ' ' . __('site.million'):'')}}
                     </div>
                     <div class="price_acreage">
-                        @if($post->unit=='Tỷ')
-                        {{ $post->acreage ? number_format($post->price*1000000000/$post->acreage/1000000, 2) : '...'}} triệu/m<sup>2</sup>
-                        @elseif($post->unit=='Triệu')
+                        @if($post->unit=='Tỷ' || $post->getRawOriginal('unit')=='Tỷ')
+                        {{ $post->acreage ? number_format($post->price*1000000000/$post->acreage/1000000, 2) : '...'}} {{ __('site.million_per_m2') }}
+                        @elseif($post->unit=='Triệu' || $post->getRawOriginal('unit')=='Triệu')
                         <?php 
                             if ($post->acreage) {
                                 echo number_format($post->price/$post->acreage);
@@ -85,8 +85,8 @@
             </div>
             <div class="status">
                 <span> {!! $post->acreage ? '<i class="icon-acreage me-1"></i>'.$post->acreage.($post->acreage_max ? ' - '.$post->acreage_max : '').' m<sup>2</sup>' : '' !!}</span>
-                <span> {!! $post->bedroom ? '<i class="icon-bed me-1"></i>'.$post->bedroom.($post->bedroom_max ? ' - '.$post->bedroom_max : '').' PN' : '' !!}</span>
-                <span> {!! $post->wc ? '<i class="icon-bathroom me-1"></i>'.$post->wc.($post->wc_max ? ' - '.$post->wc_max : '').' WC' : '' !!}</span>
+                <span> {!! $post->bedroom ? '<i class="icon-bed me-1"></i>'.$post->bedroom.($post->bedroom_max ? ' - '.$post->bedroom_max : '').' '.__('site.bedroom_short') : '' !!}</span>
+                <span> {!! $post->wc ? '<i class="icon-bathroom me-1"></i>'.$post->wc.($post->wc_max ? ' - '.$post->wc_max : '').' '.__('site.bathroom_short') : '' !!}</span>
             </div>
             <hr>
         </div>

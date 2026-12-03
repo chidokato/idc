@@ -7,21 +7,21 @@
                 <div class="ft-contact">
                     <div class="ft-contact-item">
                         <div class="ft-contact-item-text">
-                            <h6>HOTLINE TƯ VẤN</h6>
+                            <h6>{{ __('site.hotline_consulting') }}</h6>
                             <span><a href="tel:{{$setting->hotline}}">{{$setting->hotline}}</a></span>
                         </div>
                         <span class="ft-contact-item-ico"><i class="icon-phone-filled"></i></span>
                     </div>
                     <div class="ft-contact-item">
                         <div class="ft-contact-item-text">
-                            <h6>Trụ sở chính</h6>
-                            <span>Số 45, Thạch Thị Thanh, phường Tân Định, TP Hồ Chí Minh</span>
+                            <h6>{{ __('site.headquarters') }}</h6>
+                            <span>{{ __('site.headquarters_address') }}</span>
                         </div>
                         <span class="ft-contact-item-ico"><i class="icon-building-filled"></i></span>
                     </div>
                     <div class="ft-contact-item">
                         <div class="ft-contact-item-text">
-                            <h6>ĐỊA CHỈ VĂN PHÒNG</h6>
+                            <h6>{{ __('site.office_address') }}</h6>
                             <span>{{$setting->address}}</span>
                         </div>
                         <span class="ft-contact-item-ico"><i class="icon-building-filled"></i></span>
@@ -50,10 +50,10 @@
 
                 
                 <div class="row ft-register-subscribe mb-4">
-                    <div class="col-lg-6 align-self-center"><span class="line-b">ĐĂNG KÝ NHẬN THÔNG TIN TỪ <b>INDOCHINE</b></span></div>
+                    <div class="col-lg-6 align-self-center"><span class="line-b">{{ __('site.subscribe_title') }}</span></div>
                     <div class="col-lg-6">
                         <div class="input-group">
-                            <input type="text" class="form-control" placeholder="Nhập email của bạn" aria-label="Nhập email của bạn" aria-describedby="button-addon2">
+                            <input type="text" class="form-control" placeholder="{{ __('site.enter_email') }}" aria-label="{{ __('site.enter_email') }}" aria-describedby="button-addon2">
                             <button class="btn btn-outline-secondary" type="button" id="button-addon2"><i class="icon-send"></i></button>
                         </div>
                     </div>
@@ -78,6 +78,6 @@
 <script src="http://ajax.aspnetcdn.com/ajax/jquery.validate/1.9/jquery.validate.min.js" type="text/javascript"></script>
 <script src="assets/js/validate.js"></script>
 
-@include('admin.alert')
+@include('admin.partials.alert')
 
 {!! $setting->footer !!}

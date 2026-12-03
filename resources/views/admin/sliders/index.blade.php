@@ -1,0 +1,77 @@
+@extends('admin.layouts.app')
+@section('page_title', 'Quản lý Sliders')
+
+@section('topbar_actions')
+    <a href="{{ route('admin.sliders.create') }}" class="btn btn-success btn-sm d-inline-flex align-items-center gap-1">
+        <i class="ri-add-circle-line"></i>
+        <span>Thêm Slider</span>
+    </a>
+@endsection
+
+@section('content')
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-transparent d-flex align-items-center justify-content-between py-2">
+        <span class="text-muted small">
+            Tổng cộng: <strong class="text-dark">{{ $items->count() }}</strong> slider
+        </span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th style="width: 70px;">ID</th>
+                    <th style="width: 115px;">Ảnh</th>
+                    <th>Tiêu đề (VI)</th>
+                    <th>Ngôn ngữ</th>
+                    <th class="text-end" style="width: 150px;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($items as $item)
+                    <tr>
+                        <td class="text-muted fw-medium">#{{ $item->id }}</td>
+                        <td>
+                            @if($item->img)
+                                <img src="{{ asset('data/images/' . $item->img) }}" style="height:50px;width:90px;object-fit:cover;border-radius:6px;" class="border">
+                            @else
+                                <span class="d-inline-flex align-items-center justify-content-center bg-light text-muted rounded border" style="height:50px;width:90px;">
+                                    <i class="ri-image-line"></i>
+                                </span>
+                            @endif
+                        </td>
+                        <td class="fw-semibold text-dark">{{ $item->translate('vi')?->name }}</td>
+                        <td>
+                            @foreach(array_keys(supported_locales()) as $loc)
+                                <span class="badge {{ $item->hasTranslation($loc) ? 'bg-success-subtle text-success' : 'bg-light text-muted border' }}">{{ strtoupper($loc) }}</span>
+                            @endforeach
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <div class="d-inline-flex gap-1">
+                                <a href="{{ route('admin.sliders.edit', $item) }}" class="btn btn-sm btn-soft-primary d-inline-flex align-items-center gap-1" title="Chỉnh sửa">
+                                    <i class="ri-pencil-line"></i>
+                                    <span>Sửa</span>
+                                </a>
+                                <form method="POST" action="{{ route('admin.sliders.destroy', $item) }}" class="d-inline" onsubmit="return confirm('Xóa slider này?')">
+                                    @csrf @method('DELETE')
+                                    <button class="btn btn-sm btn-soft-danger d-inline-flex align-items-center gap-1" title="Xóa">
+                                        <i class="ri-delete-bin-line"></i>
+                                        <span>Xóa</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="5" class="text-center py-5 text-muted">
+                            <i class="ri-inbox-line fs-1 d-block mb-2"></i>
+                            Chưa có slider nào.
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+@endsection

@@ -2,47 +2,37 @@
 
 namespace App\Providers;
 
-use Illuminate\Support\ServiceProvider;
+use App\Models\Menu;
+use App\Models\Setting;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\DB;
-
 use Illuminate\Support\Facades\View;
-use Illuminate\Support\Facades\Auth;
-use App\Models\Setting;
-use App\Models\Menu;
-
+use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     *
-     * @return void
-     */
     public function register()
     {
         //
     }
 
-    /**
-     * Bootstrap any application services.
-     *
-     * @return void
-     */
-    public function boot(): void
+    public function boot()
     {
-        Paginator::useBootstrap();
-        // Nếu bạn dùng BS4 thì đổi thành:
-        // Paginator::useBootstrapFour();
-        DB::statement("SET time_zone = '+07:00'");
+        Paginator::useBootstrapFive();
 
-        View::composer('*', function ($view) {
-            $setting = Setting::find(1);
-            $menu = Menu::orderBy('view', 'asc')->get();
+        try {
+            DB::statement("SET time_zone = '+07:00'");
+        } catch (\Throwable $e) {
+            // Skip if DB not ready during artisan package discovery
+        }
 
-            view()->share([
+        View::composer(['layout.*', 'pages.*'], function ($view) {
+            $setting = Setting::with('translations')->find(1);
+            $menu = Menu::with('translations')->orderBy('view', 'asc')->get();
+
+            $view->with([
                 'setting' => $setting,
-                'menu'    => $menu,
+                'menu' => $menu,
             ]);
         });
     }

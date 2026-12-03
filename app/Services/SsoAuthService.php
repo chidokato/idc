@@ -20,14 +20,18 @@ class SsoAuthService
                 ->where('is_active', true)
                 ->first();
             if ($tbl) {
-                return $tbl->getDbConnection();
+                $conn = $tbl->getDbConnection();
+                $conn->getPdo();
+                return $conn;
             }
 
             $cfg = SharedDbConfig::where('code', 'hcc_izi')
                 ->where('is_active', true)
                 ->first();
             if ($cfg) {
-                return $cfg->connectSharedDb();
+                $conn = $cfg->connectSharedDb();
+                $conn->getPdo();
+                return $conn;
             }
         } catch (Throwable $e) {
         }
@@ -42,7 +46,9 @@ class SsoAuthService
                 ->where('is_active', true)
                 ->first();
             if ($tbl) {
-                return $tbl->getDbConnection();
+                $conn = $tbl->getDbConnection();
+                $conn->getPdo();
+                return $conn;
             }
         } catch (Throwable $e) {
         }
@@ -63,7 +69,7 @@ class SsoAuthService
     }
 
     /**
-     * Attempt login via Google OAuth email across all connected systems, then resolve canonical HCC employee.
+     * Attempt login via Google OAuth email strictly against HCC (izi.employees & izi.users).
      */
     public function attemptGoogleLogin(string $googleEmail, ?string $googleId = null): array
     {
@@ -75,60 +81,12 @@ class SsoAuthService
             ];
         }
 
-        $employeeCode = null;
-
-        // 0. Check standardized sso_profiles
-        $ssoProfile = DB::table('sso_profiles')
-            ->whereRaw('LOWER(primary_email) = ?', [$lowerEmail])
-            ->first();
-        if (!$ssoProfile) {
-            foreach (DB::table('sso_profiles')->whereNotNull('extra_emails')->get() as $p) {
-                $emails = array_map('mb_strtolower', json_decode($p->extra_emails ?? '[]', true) ?: []);
-                if (in_array($lowerEmail, $emails, true)) {
-                    $ssoProfile = $p;
-                    break;
-                }
-            }
-        }
-        if ($ssoProfile) {
-            $employeeCode = $ssoProfile->employee_code;
-        }
-
-        // 1. Check idc.users (email, secondary_email, google_id)
-        if (!$employeeCode) {
-            try {
-                $idcUser = DB::connection('mysql')->table('users')
-                    ->whereRaw('LOWER(email) = ?', [$lowerEmail])
-                    ->orWhereRaw('LOWER(secondary_email) = ?', [$lowerEmail])
-                    ->when($googleId, fn ($q) => $q->orWhere('google_id', $googleId))
-                    ->first();
-                if ($idcUser && !empty($idcUser->employee_code)) {
-                    $employeeCode = $idcUser->employee_code;
-                }
-            } catch (Throwable $e) {
-            }
-        }
-
-        // 2. Check learning.users
-        if (!$employeeCode) {
-            try {
-                $learningUser = DB::connection('learning')->table('users')
-                    ->whereRaw('LOWER(email) = ?', [$lowerEmail])
-                    ->when($googleId, fn ($q) => $q->orWhere('google_id', $googleId))
-                    ->first();
-                if ($learningUser && !empty($learningUser->employee_code)) {
-                    $employeeCode = $learningUser->employee_code;
-                }
-            } catch (Throwable $e) {
-            }
-        }
-
-        $hccEmployee = $this->resolveHccEmployee($employeeCode, $lowerEmail, null);
+        $hccEmployee = $this->resolveHccEmployee(null, $lowerEmail, null);
 
         if (!$hccEmployee) {
             return [
                 'ok' => false,
-                'error' => "Email Google ({$googleEmail}) chưa được liên kết với Mã nhân viên nào trên hệ thống HCC.",
+                'error' => "Email Google ({$googleEmail}) chưa được liên kết với tài khoản / Mã nhân viên nào trên hệ thống HCC.",
             ];
         }
 
@@ -162,79 +120,28 @@ class SsoAuthService
     }
 
     /**
-     * Attempt login across all connected systems, then resolve canonical HCC employee.
+     * Attempt login strictly using HCC account (izi.users + izi.employees).
      *
      * @return array{ok: bool, error?: string, profile?: object, hcc_employee?: object, hcc_user?: object|null, matched_source?: string}
      */
-    public function attemptMultiSystemLogin(string $identifier, string $password): array
+    public function attemptHccLogin(string $identifier, string $password): array
     {
         $identifier = trim($identifier);
         $normalizedPhone = $this->normalizePhone($identifier);
         $lowerIdentifier = mb_strtolower($identifier);
 
-        $matched = null;
-        $source = null;
-
-        // 0. Check standardized sso_profiles first to resolve employee_code from any linked email/phone
-        $ssoProfile = DB::table('sso_profiles')
-            ->where('employee_code', $identifier)
-            ->orWhereRaw('LOWER(primary_email) = ?', [$lowerIdentifier])
-            ->orWhere('primary_phone', $identifier)
-            ->when($normalizedPhone !== '', fn ($q) => $q->orWhere('primary_phone', $normalizedPhone))
-            ->first();
-
-        if (!$ssoProfile) {
-            $allProfiles = DB::table('sso_profiles')
-                ->whereNotNull('extra_emails')
-                ->orWhereNotNull('extra_phones')
-                ->get();
-            foreach ($allProfiles as $p) {
-                $emails = array_map('mb_strtolower', json_decode($p->extra_emails ?? '[]', true) ?: []);
-                $phones = json_decode($p->extra_phones ?? '[]', true) ?: [];
-                $normPhones = array_map([$this, 'normalizePhone'], $phones);
-                if (in_array($lowerIdentifier, $emails, true) || ($normalizedPhone !== '' && in_array($normalizedPhone, $normPhones, true))) {
-                    $ssoProfile = $p;
-                    break;
-                }
-            }
-        }
-
-        // 1-5. Check all active shared tables configured in Admin (can_login = true)
-        $sharedTables = SsoSharedTable::getActiveTables()->where('can_login', true);
-        if ($sharedTables->isNotEmpty()) {
-            foreach ($sharedTables as $tbl) {
-                $matched = $this->findAndVerifyConfiguredTable(
-                    $tbl,
-                    $identifier,
-                    $lowerIdentifier,
-                    $normalizedPhone,
-                    $password,
-                    $ssoProfile->employee_code ?? null
-                );
-                if ($matched) {
-                    $source = $tbl->system_key;
-                    break;
-                }
-            }
-        } else {
-            // Fallback if sso_shared_tables has not been migrated yet
-            $iziMatch = $this->findAndVerifyIzi($identifier, $lowerIdentifier, $normalizedPhone, $password, $ssoProfile->employee_code ?? null);
-            if ($iziMatch) {
-                $matched = $iziMatch;
-                $source = 'izi';
-            }
-        }
+        $matched = $this->findAndVerifyIzi($identifier, $lowerIdentifier, $normalizedPhone, $password, null);
 
         if (!$matched) {
             return [
                 'ok' => false,
-                'error' => 'Thông tin đăng nhập hoặc mật khẩu không chính xác.',
+                'error' => 'Tài khoản hoặc mật khẩu HCC không chính xác.',
             ];
         }
 
         // Resolve canonical HCC Employee (izi.employees)
         $hccEmployee = $this->resolveHccEmployee(
-            $matched['employee_code'] ?? ($ssoProfile->employee_code ?? null),
+            $matched['employee_code'] ?? null,
             $matched['email'] ?? null,
             $matched['phone'] ?? null
         );
@@ -271,8 +178,18 @@ class SsoAuthService
             'profile' => $profile,
             'hcc_employee' => $hccEmployee,
             'hcc_user' => $hccUser,
-            'matched_source' => $source,
+            'matched_source' => 'hcc',
         ];
+    }
+
+    /**
+     * Backward-compatible alias for attemptHccLogin.
+     *
+     * @return array{ok: bool, error?: string, profile?: object, hcc_employee?: object, hcc_user?: object|null, matched_source?: string}
+     */
+    public function attemptMultiSystemLogin(string $identifier, string $password): array
+    {
+        return $this->attemptHccLogin($identifier, $password);
     }
 
     private function findAndVerifyConfiguredTable(
@@ -561,26 +478,12 @@ class SsoAuthService
 
     public function getOrCreateSsoProfile(object $hccEmployee, ?object $hccUser): object
     {
-        $existing = DB::table('sso_profiles')->where('employee_code', $hccEmployee->employee_code)->first();
-        if ($existing) {
-            return $existing;
-        }
-
         $primaryEmail = $hccEmployee->email ?: ($hccUser->email ?? null);
         $primaryPhone = $hccEmployee->phone ?: ($hccUser->phone ?? null);
 
         $extraEmails = [];
         if ($hccUser && !empty($hccUser->email) && mb_strtolower($hccUser->email) !== mb_strtolower((string) $primaryEmail)) {
             $extraEmails[] = $hccUser->email;
-        }
-
-        // Gather secondary_email from idc.users if available
-        try {
-            $idcUser = DB::connection('mysql')->table('users')->where('employee_code', $hccEmployee->employee_code)->first();
-            if ($idcUser && !empty($idcUser->secondary_email) && mb_strtolower($idcUser->secondary_email) !== mb_strtolower((string) $primaryEmail)) {
-                $extraEmails[] = $idcUser->secondary_email;
-            }
-        } catch (Throwable $e) {
         }
 
         $extraPhones = [];
@@ -592,16 +495,32 @@ class SsoAuthService
             }
         }
 
+        $existing = DB::table('sso_profiles')->where('employee_code', $hccEmployee->employee_code)->first();
+        if ($existing) {
+            DB::table('sso_profiles')->where('id', $existing->id)->update([
+                'hcc_employee_id' => $hccEmployee->id,
+                'hcc_user_id' => $hccUser->id ?? null,
+                'name' => $hccEmployee->name ?: ($hccUser->name ?? $existing->name),
+                'primary_email' => $primaryEmail ?: $existing->primary_email,
+                'extra_emails' => json_encode(array_values(array_unique($extraEmails))),
+                'primary_phone' => $primaryPhone ?: $existing->primary_phone,
+                'extra_phones' => json_encode(array_values(array_unique($extraPhones))),
+                'updated_at' => now(),
+            ]);
+
+            return DB::table('sso_profiles')->find($existing->id);
+        }
+
         $id = DB::table('sso_profiles')->insertGetId([
             'employee_code' => $hccEmployee->employee_code,
             'hcc_employee_id' => $hccEmployee->id,
             'hcc_user_id' => $hccUser->id ?? null,
-            'name' => $hccEmployee->name,
+            'name' => $hccEmployee->name ?: ($hccUser->name ?? $hccEmployee->employee_code),
             'primary_email' => $primaryEmail,
             'extra_emails' => json_encode(array_values(array_unique($extraEmails))),
             'primary_phone' => $primaryPhone,
             'extra_phones' => json_encode(array_values(array_unique($extraPhones))),
-            'standardized_at' => null,
+            'standardized_at' => now(),
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -675,104 +594,6 @@ class SsoAuthService
             }
         } catch (Throwable $e) {
             // Keep going so other DBs still sync
-        }
-
-        // 2. Sync to idc.users (Main + MKT)
-        try {
-            $idcUpdate = [
-                'employee_code' => $employeeCode,
-                'email' => $primaryEmail,
-                'secondary_email' => $cleanExtraEmails[0] ?? null,
-                'phone' => $primaryPhone,
-            ];
-            if ($hashedPassword) {
-                $idcUpdate['password'] = $hashedPassword;
-            }
-            DB::connection('mysql')->table('users')
-                ->where('employee_code', $employeeCode)
-                ->when($oldEmail, fn ($q) => $q->orWhere('email', $oldEmail))
-                ->update($idcUpdate);
-        } catch (Throwable $e) {
-        }
-
-        // 3. Sync to learning.users
-        try {
-            $learningUpdate = [
-                'employee_code' => $employeeCode,
-                'email' => $primaryEmail,
-                'phone' => $primaryPhone,
-                'secondary_phone' => $cleanExtraPhones[0] ?? null,
-                'whatsapp_phone' => $cleanExtraPhones[1] ?? null,
-                'updated_at' => now(),
-            ];
-            if ($hashedPassword) {
-                $learningUpdate['password'] = $hashedPassword;
-            }
-            $this->getSystemConnection('learning_users', 'learning')->table('users')
-                ->where('employee_code', $employeeCode)
-                ->when($oldEmail, fn ($q) => $q->orWhere('email', $oldEmail))
-                ->update($learningUpdate);
-        } catch (Throwable $e) {
-        }
-
-        // 4. Sync to bds_crm.users
-        try {
-            $crmUpdate = [
-                'email' => $primaryEmail,
-                'phone' => $this->normalizePhone($primaryPhone) ?: $primaryPhone,
-                'updated_at' => now(),
-            ];
-            $crmConn = $this->getSystemConnection('crm_users', 'bds_crm');
-            if ($crmConn->getSchemaBuilder()->hasColumn('users', 'employee_code')) {
-                $crmUpdate['employee_code'] = $employeeCode;
-            }
-            if ($hashedPassword) {
-                $crmUpdate['password_hash'] = $hashedPassword;
-            }
-            $crmConn->table('users')
-                ->where(function ($q) use ($oldEmail, $oldPhone, $employeeCode, $crmConn) {
-                    if ($oldEmail) {
-                        $q->where('email', $oldEmail);
-                    }
-                    if ($oldPhone) {
-                        $q->orWhere('phone', $oldPhone)->orWhere('phone', $this->normalizePhone($oldPhone));
-                    }
-                    if ($crmConn->getSchemaBuilder()->hasColumn('users', 'employee_code')) {
-                        $q->orWhere('employee_code', $employeeCode);
-                    }
-                })
-                ->update($crmUpdate);
-        } catch (Throwable $e) {
-        }
-
-        // 5. Sync to idc_tool.users
-        try {
-            $toolUpdate = [
-                'email' => $primaryEmail,
-                'phone' => $primaryPhone,
-                'updated_at' => now(),
-            ];
-            $toolConn = $this->getSystemConnection('idc_tool_users', 'idc_tool');
-            if ($toolConn->getSchemaBuilder()->hasColumn('users', 'employee_code')) {
-                $toolUpdate['employee_code'] = $employeeCode;
-            }
-            if ($hashedPassword) {
-                $toolUpdate['password'] = $hashedPassword;
-            }
-            $toolConn->table('users')
-                ->where(function ($q) use ($oldEmail, $oldPhone, $employeeCode, $toolConn) {
-                    if ($oldEmail) {
-                        $q->where('email', $oldEmail);
-                    }
-                    if ($oldPhone) {
-                        $q->orWhere('phone', $oldPhone);
-                    }
-                    if ($toolConn->getSchemaBuilder()->hasColumn('users', 'employee_code')) {
-                        $q->orWhere('employee_code', $employeeCode);
-                    }
-                })
-                ->update($toolUpdate);
-        } catch (Throwable $e) {
         }
 
         return DB::table('sso_profiles')->where('id', $profile->id)->first();

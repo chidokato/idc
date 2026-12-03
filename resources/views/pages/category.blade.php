@@ -30,9 +30,9 @@
                 <div class="col-lg-4">
                     <div class="input-group search-input">
                         <span class="input-group-text border100"><i class="icon-search"></i></span>
-                        <input value="{{ request()->key ?? '' }}" name="key" type="text" class="form-control" placeholder="Nhập tên dự án">
+                        <input value="{{ request()->key ?? '' }}" name="key" type="text" class="form-control" placeholder="{{ __('site.search_project_placeholder') }}">
                     </div>
-                    <button type="submit" class="btn btn-circle">Tìm kiếm</button>
+                    <button type="submit" class="btn btn-circle">{{ __('site.search') }}</button>
                 </div>
             </div>
         
@@ -45,7 +45,7 @@
         <div class="row">
             <div class="col-lg-3 d-none d-lg-block">
                 <div class="widget widget-list widget-hightlight mb-3">
-                    <h4><span>Loại hình</span></h4>
+                    <h4><span>{{ __('site.category_type') }}</span></h4>
                     @foreach($cats as $val)
                       <div class="form-check">
                         <input
@@ -63,7 +63,7 @@
                       </div>
                     @endforeach
                     <hr>
-                    <h4><span>Tình thành</span></h4>
+                    <h4><span>{{ __('site.province') }}</span></h4>
                     @foreach($provinces as $val)
                       @if(count($val->Post) > 1)
                         <div class="form-check">
@@ -87,36 +87,36 @@
             <div class="col-lg-9">
                 <nav aria-label="breadcrumb">
                     <ol class="breadcrumb">
-                    <li class="breadcrumb-item"><a href="{{asset('')}}">Indochine</a></li>
+                    <li class="breadcrumb-item"><a href="{{ locale_url('/') }}">Indochine</a></li>
                     <li class="breadcrumb-item active" aria-current="page">{{$data->name}}</li>
                     </ol>
                 </nav>
-                <h1 class="text-uppercase title-cat">Các dự án bất động sản trên toàn quốc</h1>
+                <h1 class="text-uppercase title-cat">{{ __('site.all_nationwide_projects') }}</h1>
                <div class="option-cat">
   <div class="iteam">
     <a href="{{ request()->fullUrlWithQuery(['for_sale'=>null,'monopoly'=>null,'page'=>null]) }}"
        class="{{ !request()->has('for_sale') && !request()->has('monopoly') ? 'active' : '' }}">
-      Tất cả
+      {{ __('site.all') }}
     </a>
   </div>
 
   <div class="iteam">
     <a href="{{ request()->fullUrlWithQuery(['for_sale'=>1,'page'=>null]) }}"
        class="{{ request('for_sale') == 1 ? 'active' : '' }}">
-      Đang mở bán
+      {{ __('site.for_sale') }}
     </a>
   </div>
 
   <div class="iteam">
     <a href="{{ request()->fullUrlWithQuery(['monopoly'=>1,'page'=>null]) }}"
        class="{{ request('monopoly') == 1 ? 'active' : '' }}">
-      Indochine phân phối độc quyền
+      {{ __('site.monopoly_full') }}
     </a>
   </div>
 </div>
 
                 <div class="sort-box">
-                    <span>có <span class="text-main font-weight-semibold">{{ $posts->total() }}</span> sản phẩm</span>
+                    <span>{{ __('site.has') }} <span class="text-main font-weight-semibold">{{ $posts->total() }}</span> {{ __('site.products_count') }}</span>
                     <div class="sort-ct">
                         <!-- <div class="dropdown">
                             <a class="btn ripple-effect dropdown-toggle" href="#" role="button" id="dropdownMenuLink" data-bs-toggle="dropdown" aria-expanded="false">

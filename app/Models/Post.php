@@ -2,17 +2,19 @@
 
 namespace App\Models;
 
+use Astrotomic\Translatable\Contracts\Translatable as TranslatableContract;
+use Astrotomic\Translatable\Translatable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-class Post extends Model
+class Post extends Model implements TranslatableContract
 {
-    use HasFactory;
+    use HasFactory, Translatable;
+
+    public $translatedAttributes = ['name', 'slug', 'detail', 'content', 'address', 'unit', 'title', 'description'];
 
     protected $fillable = [
         'user_id',
-        'name',
-        'slug',
         'sort_by',
         'status',
         'category_id',

@@ -4,7 +4,7 @@
     <base href="{{ asset('') }}">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Chuẩn hóa thông tin đăng nhập - Indochine Real Estate</title>
+    <title>Đồng bộ thông tin đăng nhập - Indochine Real Estate</title>
     <link rel="stylesheet" href="{{ asset('assets/css/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/common.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/header.css') }}">
@@ -405,9 +405,9 @@
             </div>
         </div>
 
-        {{-- CỘT PHẢI: FORM CHUẨN HÓA --}}
+        {{-- CỘT PHẢI: FORM ĐỒNG BỘ --}}
         <div class="profile-main">
-            <h1 class="main-title">Chuẩn hóa thông tin đăng nhập</h1>
+            <h1 class="main-title">Đồng bộ thông tin đăng nhập</h1>
             <p class="main-subtitle">
                 Cập nhật Email, Số điện thoại và Mật khẩu dùng chung để đồng bộ trên toàn bộ hệ thống Indochine Real Estate.
             </p>
@@ -495,9 +495,9 @@
                 <button type="submit" class="btn-idc-save">
                     <i class="fa-solid fa-check-circle me-1"></i>
                     @if(!empty($pendingApp))
-                        LƯU CHUẨN HÓA &amp; QUAY VỀ {{ mb_strtoupper($pendingApp['short']) }}
+                        LƯU ĐỒNG BỘ &amp; QUAY VỀ {{ mb_strtoupper($pendingApp['short']) }}
                     @else
-                        LƯU CHUẨN HÓA &amp; CHỌN PHẦN MỀM
+                        LƯU ĐỒNG BỘ &amp; CHỌN PHẦN MỀM
                     @endif
                 </button>
             </form>
@@ -534,7 +534,7 @@ document.addEventListener('DOMContentLoaded', function () {
     @elseif(session('info'))
         Swal.fire({
             icon: 'info',
-            title: 'Chuẩn hóa thông tin',
+            title: 'Đồng bộ thông tin',
             text: @json(session('info')),
             confirmButtonColor: '#1a2c5e',
             confirmButtonText: 'Đã hiểu'

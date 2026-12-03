@@ -9,10 +9,13 @@
 <meta name="robots" content="@yield('robots')"/>
 <link rel="shortcut icon" href="data/images/{{$setting->favicon}}" />
 <link rel="canonical" href="@yield('url')"/>
-<link rel="alternate" href="{{asset('')}}" hreflang="vi-vn" />
+@foreach(supported_locales() as $locCode => $locMeta)
+<link rel="alternate" href="{{ switch_locale_url($locCode, $post ?? null, $data ?? null) }}" hreflang="{{ $locMeta['hreflang'] }}" />
+@endforeach
+<link rel="alternate" href="{{ switch_locale_url('vi', $post ?? null, $data ?? null) }}" hreflang="x-default" />
 <!-- and seo -->
 <!-- og -->
-<meta property="og:locale" content="vi_VN" />
+<meta property="og:locale" content="{{ current_locale() }}" />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="@yield('title')" />
 <meta property="og:description" content="@yield('description')" />
@@ -47,6 +50,11 @@
 <link href="assets/css/simpleLightbox.css" rel="stylesheet">
 <link href="assets/css/popup.css" rel="stylesheet">
 <link href="assets/css/responsive.css" rel="stylesheet">
+<style>
+  html[lang="zh"] body, html[lang="ko"] body, html[lang="ja"] body {
+    font-family: 'Noto Sans SC', 'Noto Sans KR', 'Noto Sans JP', 'PingFang SC', 'Microsoft YaHei', 'Malgun Gothic', 'Hiragino Sans', sans-serif;
+  }
+</style>
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-8R10SSS97Z"></script>
 <script>
