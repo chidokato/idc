@@ -63,4 +63,32 @@ class SsoApp extends Model
         $apps = self::getActiveApps();
         return $apps[$key] ?? null;
     }
+
+    public static function findByKey(?string $key): ?array
+    {
+        if (!$key) {
+            return null;
+        }
+        $key = strtolower(trim($key));
+        try {
+            if (Schema::hasTable('sso_apps')) {
+                $row = self::where('app_key', $key)->first();
+                if ($row) {
+                    return [
+                        'key' => $row->app_key,
+                        'name' => $row->name,
+                        'short' => $row->short,
+                        'description' => $row->description,
+                        'url' => rtrim($row->url, '/'),
+                        'callback_path' => $row->callback_path ?: '/sso/callback',
+                        'icon' => $row->icon ?: 'fa-solid fa-cube',
+                        'color' => $row->color ?: '#1a2c5e',
+                    ];
+                }
+            }
+        } catch (Throwable $e) {
+        }
+
+        return config("sso.apps.{$key}");
+    }
 }

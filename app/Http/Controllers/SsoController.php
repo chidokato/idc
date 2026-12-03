@@ -372,14 +372,9 @@ class SsoController extends Controller
 
     private function redirectToApp(string $appKey, object $profile)
     {
-        if ($appKey === 'main') {
-            $appConfig = config('sso.apps.main');
-            if (app()->environment('local')) {
-                $appConfig['url'] = rtrim(url('/'), '/');
-            }
-        } else {
-            $appConfig = SsoApp::findActiveByKey($appKey);
-        }
+        $appConfig = $appKey === 'main'
+            ? SsoApp::findByKey('main')
+            : SsoApp::findActiveByKey($appKey);
         abort_unless($appConfig, 404, 'Ứng dụng không tồn tại hoặc đang tạm khóa.');
         $hccUser = null;
         if (session('sso_hcc_user_id')) {
