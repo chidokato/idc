@@ -17,17 +17,20 @@ use App\Http\Controllers\SsoController;
 use Illuminate\Support\Facades\Route;
 
 // ================== CENTRALIZED SSO PORTAL ==================
-Route::prefix('sso')->name('sso.')->group(function () {
-    Route::get('login', [SsoController::class, 'showLogin'])->name('login');
-    Route::post('login', [SsoController::class, 'login'])->name('login.submit');
-    Route::get('google', [SsoController::class, 'redirectToGoogle'])->name('google');
-    Route::get('profile', [SsoController::class, 'showProfile'])->name('profile');
-    Route::post('profile', [SsoController::class, 'updateProfile'])->name('profile.update');
-    Route::get('apps', [SsoController::class, 'apps'])->name('apps');
-    Route::get('launch/{app}', [SsoController::class, 'launch'])->name('launch');
-    Route::get('local-login', [SsoController::class, 'localLogin'])->name('local-login');
-    Route::get('logout', [SsoController::class, 'logout'])->name('logout');
-});
+$ssoRoutes = function () {
+    Route::prefix('sso')->name('sso.')->group(function () {
+        Route::get('login', [SsoController::class, 'showLogin'])->name('login');
+        Route::post('login', [SsoController::class, 'login'])->name('login.submit');
+        Route::get('google', [SsoController::class, 'redirectToGoogle'])->name('google');
+        Route::get('profile', [SsoController::class, 'showProfile'])->name('profile');
+        Route::post('profile', [SsoController::class, 'updateProfile'])->name('profile.update');
+        Route::get('apps', [SsoController::class, 'apps'])->name('apps');
+        Route::get('launch/{app}', [SsoController::class, 'launch'])->name('launch');
+        Route::get('local-login', [SsoController::class, 'localLogin'])->name('local-login');
+        Route::get('logout', [SsoController::class, 'logout'])->name('logout');
+    });
+};
+$ssoRoutes();
 Route::get('auth/google/callback', [SsoController::class, 'handleGoogleCallback'])->name('sso.google.callback');
 
 // ================== ADMIN CMS ==================
@@ -56,6 +59,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::resource('shared-db-configs', SharedDbConfigController::class)->except(['show']);
         Route::get('users', [UserController::class, 'index'])->name('users.index');
         Route::post('users', [UserController::class, 'store'])->name('users.store');
+        Route::post('users/sync-hcc', [UserController::class, 'syncHcc'])->name('users.sync-hcc');
+        Route::delete('users/bulk-destroy', [UserController::class, 'bulkDestroy'])->name('users.bulk-destroy');
         Route::put('users/{user}', [UserController::class, 'update'])->name('users.update');
         Route::patch('users/{user}/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggle-status');
         Route::delete('users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
@@ -79,6 +84,9 @@ $frontendRoutes = function () {
 Route::prefix('{locale}')
     ->where(['locale' => 'en|zh|ko|ja'])
     ->name('locale.')
-    ->group($frontendRoutes);
+    ->group(function () use ($frontendRoutes, $ssoRoutes) {
+        $ssoRoutes();
+        $frontendRoutes();
+    });
 
 $frontendRoutes();

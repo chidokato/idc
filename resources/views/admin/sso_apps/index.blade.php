@@ -92,7 +92,7 @@
                                         <button type="button"
                                                 class="btn btn-sm btn-outline-danger"
                                                 title="Xóa phần mềm"
-                                                onclick="if(confirm('Xóa phần mềm {{ addslashes($app->name) }}?')) document.getElementById('del-app-{{ $app->id }}').submit();">
+                                                onclick="window.showAdminConfirm('Xóa phần mềm {{ addslashes($app->name) }}?', function(){ document.getElementById('del-app-{{ $app->id }}').submit(); });">
                                             <i class="ri-delete-bin-line"></i>
                                         </button>
                                     </td>

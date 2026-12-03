@@ -118,7 +118,7 @@
                                         <a href="{{ route('admin.shared-db-configs.edit', $item) }}" class="btn btn-sm btn-soft-warning" title="Chỉnh sửa">
                                             <i class="ri-pencil-line"></i>
                                         </a>
-                                        <form action="{{ route('admin.shared-db-configs.destroy', $item) }}" method="POST" onsubmit="return confirm('Xóa cấu hình DB `{{ $item->name }}`?');">
+                                        <form action="{{ route('admin.shared-db-configs.destroy', $item) }}" method="POST" data-confirm="Xóa cấu hình DB `{{ $item->name }}`?">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="btn btn-sm btn-soft-danger" title="Xóa">
@@ -178,9 +178,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (label && data.label) {
                     label.textContent = data.label;
                     label.className = 'badge js-status-label ' + (data.is_active ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary');
+                    window.showAdminToast?.('Đã cập nhật trạng thái: ' + data.label, 'success');
                 }
             } catch (e) {
-                alert('Không thể cập nhật trạng thái.');
+                window.showAdminToast?.('Không thể cập nhật trạng thái.', 'danger');
                 this.checked = !this.checked;
             }
         });

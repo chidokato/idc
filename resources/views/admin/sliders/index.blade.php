@@ -52,7 +52,7 @@
                                     <i class="ri-pencil-line"></i>
                                     <span>Sửa</span>
                                 </a>
-                                <form method="POST" action="{{ route('admin.sliders.destroy', $item) }}" class="d-inline" onsubmit="return confirm('Xóa slider này?')">
+                                <form method="POST" action="{{ route('admin.sliders.destroy', $item) }}" class="d-inline" data-confirm="Xóa slider này?">
                                     @csrf @method('DELETE')
                                     <button class="btn btn-sm btn-soft-danger d-inline-flex align-items-center gap-1" title="Xóa">
                                         <i class="ri-delete-bin-line"></i>

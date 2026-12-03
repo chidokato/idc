@@ -1,9 +1,11 @@
 /node_modules
 /public/hot
+/public/data
 /public/storage
 /storage/*.key
 /vendor
 .env
+.htaccess
 .env.backup
 .phpunit.result.cache
 docker-compose.override.yml
