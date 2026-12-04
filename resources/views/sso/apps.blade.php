@@ -382,6 +382,7 @@
         <div class="d-flex flex-wrap gap-2">
             @if(!empty($isAdmin))
                 <a href="{{ Auth::check() && (int) Auth::user()->permission === 1 ? route('admin.dashboard') : route('sso.launch', ['app' => 'main']) }}"
+                   target="_blank" rel="noopener noreferrer"
                    class="btn btn-sm btn-hero-admin">
                     <i class="fa-solid fa-gauge-high me-1"></i> Trang quản trị
                 </a>
@@ -412,7 +413,7 @@
                             </div>
                         </div>
                         <p class="flex-grow-1 mb-4 app-desc">{{ $app['description'] }}</p>
-                        <a href="{{ route('sso.launch', ['app' => $app['key']]) }}" class="btn-launch mt-auto">
+                        <a href="{{ route('sso.launch', ['app' => $app['key']]) }}" target="_blank" rel="noopener noreferrer" class="btn-launch mt-auto">
                             <span>Truy cập</span>
                             <i class="fa-solid fa-arrow-right"></i>
                         </a>
