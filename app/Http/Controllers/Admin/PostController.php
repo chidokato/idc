@@ -410,4 +410,20 @@ class PostController extends Controller
         $post->delete();
         return redirect()->route('admin.posts.index', ['type' => $type])->with('success', 'Đã xóa bài viết!');
     }
+
+    /**
+     * Handle image uploads from CKEditor 5 rich text editors.
+     */
+    public function uploadEditorImage(Request $request)
+    {
+        $request->validate([
+            'upload' => ['required', 'image', 'max:20480'],
+        ]);
+
+        $filename = $this->uploadImage($request->file('upload'), 'data/images');
+
+        return response()->json([
+            'url' => asset('data/images/' . $filename),
+        ]);
+    }
 }

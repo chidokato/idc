@@ -1,6 +1,140 @@
 @extends('admin.layouts.app')
 @section('page_title', $item->exists ? 'Chỉnh sửa ' . ($type === 'Product' ? 'Dự án' : 'Tin tức') : 'Thêm mới ' . ($type === 'Product' ? 'Dự án' : 'Tin tức'))
 
+@push('styles')
+<style>
+    .media-dropzone {
+        position: relative;
+        border: 2px dashed #cfd8e3;
+        border-radius: 12px;
+        background: #f8fafc;
+        transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        cursor: pointer;
+        overflow: hidden;
+    }
+    .media-dropzone:hover {
+        border-color: #405189;
+        background: #f3f6fb;
+    }
+    .media-dropzone.is-dragover {
+        border-color: #0ab39c;
+        background: rgba(10, 179, 156, 0.08);
+        transform: scale(1.01);
+        box-shadow: 0 0 0 4px rgba(10, 179, 156, 0.12);
+    }
+    .featured-preview-box {
+        position: relative;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #eef2f7;
+    }
+    .featured-preview-box img {
+        width: 100%;
+        height: 185px;
+        object-fit: cover;
+        display: block;
+        transition: transform 0.35s ease;
+    }
+    .featured-preview-box:hover img {
+        transform: scale(1.04);
+    }
+    .featured-overlay {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, rgba(15, 23, 42, 0.72), rgba(15, 23, 42, 0.15));
+        opacity: 0;
+        transition: opacity 0.25s ease;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        padding: 10px 12px;
+    }
+    .featured-preview-box:hover .featured-overlay {
+        opacity: 1;
+    }
+    .gallery-thumb-card {
+        position: relative;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+        transition: transform 0.22s ease, box-shadow 0.22s ease, opacity 0.25s ease;
+    }
+    .gallery-thumb-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
+    }
+    .gallery-thumb-card.is-removing {
+        opacity: 0;
+        transform: scale(0.85);
+    }
+    .gallery-thumb-card img {
+        width: 100%;
+        height: 82px;
+        object-fit: cover;
+        display: block;
+        transition: transform 0.35s ease;
+    }
+    .gallery-thumb-card:hover img {
+        transform: scale(1.08);
+    }
+    .gallery-thumb-overlay {
+        position: absolute;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.48);
+        opacity: 0;
+        transition: opacity 0.22s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+    .gallery-thumb-card:hover .gallery-thumb-overlay {
+        opacity: 1;
+    }
+    .gallery-action-btn {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        color: #fff;
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(4px);
+        transition: transform 0.15s ease, background-color 0.15s ease;
+        cursor: pointer;
+    }
+    .gallery-action-btn:hover {
+        transform: scale(1.12);
+    }
+    .gallery-action-btn.btn-zoom:hover {
+        background: #405189;
+    }
+    .gallery-action-btn.btn-del:hover {
+        background: #f06548;
+    }
+    .dropzone-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: rgba(64, 81, 137, 0.1);
+        color: #405189;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        transition: transform 0.25s ease;
+    }
+    .media-dropzone:hover .dropzone-icon {
+        transform: translateY(-2px);
+    }
+</style>
+@endpush
+
 @section('topbar_actions')
     <a href="{{ route('admin.posts.index', ['type' => $type]) }}" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1">
         <i class="ri-arrow-left-line"></i>
@@ -197,36 +331,91 @@
                     </div>
                 @endif
 
-                <div class="mb-3">
-                    <label class="form-label fw-semibold">Ảnh đại diện</label>
-                    @if($item->img)
-                        <div class="mb-2"><img src="{{ asset('data/images/' . $item->img) }}" class="img-fluid rounded" style="max-height:150px;"></div>
-                    @endif
-                    <input type="file" name="img" class="form-control" accept="image/*">
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="form-label fw-semibold mb-0">Ảnh đại diện</label>
+                        <span id="featured-file-badge" class="badge bg-success-subtle text-success d-none">Mới chọn</span>
+                    </div>
+
+                    <input type="file" name="img" id="featured-img-input" class="d-none" accept="image/*">
+
+                    <div id="featured-dropzone" class="media-dropzone p-2">
+                        <div id="featured-preview-wrap" class="featured-preview-box {{ $item->img ? '' : 'd-none' }}">
+                            <img id="featured-preview-img"
+                                 src="{{ $item->img ? asset('data/images/' . $item->img) : '' }}"
+                                 alt="Ảnh đại diện">
+                            <div class="featured-overlay">
+                                <button type="button" class="btn btn-light btn-sm py-1 px-2 btn-change-featured">
+                                    <i class="ri-image-edit-line me-1"></i>Đổi ảnh
+                                </button>
+                                <button type="button" class="btn btn-dark btn-sm py-1 px-2 bg-opacity-75 btn-preview-lightbox"
+                                        data-src="{{ $item->img ? asset('data/images/' . $item->img) : '' }}"
+                                        id="featured-lightbox-btn"
+                                        title="Xem lớn">
+                                    <i class="ri-zoom-in-line"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="featured-empty-wrap" class="text-center py-4 px-2 {{ $item->img ? 'd-none' : '' }}">
+                            <div class="dropzone-icon mx-auto mb-2">
+                                <i class="ri-image-add-line"></i>
+                            </div>
+                            <div class="fw-medium small text-dark">Kéo thả ảnh vào đây hoặc <span class="text-primary text-decoration-underline">chọn tệp</span></div>
+                            <div class="text-muted" style="font-size: 11px;">JPG, PNG, WebP • Tự động tối ưu ≤ 1MB</div>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="mb-3">
-                    <label class="form-label fw-semibold">Thêm ảnh Gallery</label>
-                    <input type="file" name="gallery[]" class="form-control" accept="image/*" multiple>
-                    @if($item->exists)
-                        @php $galleryImages = $item->Images->whereNull('section_id'); @endphp
-                        @if($galleryImages->count() > 0)
-                            <div class="row g-2 mt-2">
-                                @foreach($galleryImages as $gImg)
-                                    <div class="col-4 image-item">
-                                        <div class="position-relative border rounded p-1 bg-light">
-                                            <img src="{{ asset('data/images/' . $gImg->img) }}" class="img-fluid rounded w-100" style="height:64px; object-fit:cover;">
+                <div class="mb-4">
+                    @php $galleryImages = $item->exists ? $item->Images->whereNull('section_id') : collect(); @endphp
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="form-label fw-semibold mb-0">Ảnh Gallery</label>
+                        <span class="badge bg-primary-subtle text-primary" id="gallery-count-badge">{{ $galleryImages->count() }} ảnh</span>
+                    </div>
+
+                    <input type="file" name="gallery[]" id="gallery-img-input" class="d-none" accept="image/*" multiple>
+
+                    <div id="gallery-dropzone" class="media-dropzone text-center py-3 px-2 mb-2">
+                        <div class="dropzone-icon mx-auto mb-1" style="width:34px;height:34px;font-size:17px;">
+                            <i class="ri-upload-cloud-2-line"></i>
+                        </div>
+                        <div class="fw-medium small text-dark">Kéo thả nhiều ảnh hoặc <span class="text-primary text-decoration-underline">thêm ảnh</span></div>
+                        <div class="text-muted" style="font-size: 11px;">Chọn nhiều ảnh cùng lúc • Tự động nén ≤ 1MB</div>
+                    </div>
+
+                    <div id="gallery-pending-wrap" class="d-none mb-2">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="small fw-semibold text-success"><i class="ri-sparkling-line me-1"></i>Ảnh mới chờ lưu (<span id="gallery-pending-count">0</span>)</span>
+                            <button type="button" class="btn btn-link btn-sm text-danger p-0 text-decoration-none" id="gallery-clear-pending">Xóa tất cả</button>
+                        </div>
+                        <div id="gallery-pending-grid" class="row g-2"></div>
+                    </div>
+
+                    @if($galleryImages->count() > 0)
+                        <div id="gallery-existing-grid" class="row g-2 mt-1">
+                            @foreach($galleryImages as $gImg)
+                                <div class="col-4 image-item">
+                                    <div class="gallery-thumb-card">
+                                        <img src="{{ asset('data/images/' . $gImg->img) }}" alt="Gallery">
+                                        <div class="gallery-thumb-overlay">
                                             <button type="button"
-                                                    class="btn btn-danger btn-sm position-absolute top-0 end-0 m-1 px-1 py-0 btn-delete-image"
+                                                    class="gallery-action-btn btn-zoom btn-preview-lightbox"
+                                                    data-src="{{ asset('data/images/' . $gImg->img) }}"
+                                                    title="Xem lớn">
+                                                <i class="ri-zoom-in-line"></i>
+                                            </button>
+                                            <button type="button"
+                                                    class="gallery-action-btn btn-del btn-delete-image"
                                                     data-url="{{ route('admin.posts.images.destroy', $gImg->id) }}"
                                                     title="Xóa ảnh">
-                                                <i class="ri-close-line"></i>
+                                                <i class="ri-delete-bin-line"></i>
                                             </button>
                                         </div>
                                     </div>
-                                @endforeach
-                            </div>
-                        @endif
+                                </div>
+                            @endforeach
+                        </div>
                     @endif
                 </div>
 
@@ -319,8 +508,8 @@ document.addEventListener('DOMContentLoaded', function () {
             newContainer.appendChild(node);
 
             node.querySelectorAll('textarea.rich-editor-dynamic').forEach(el => {
-                if (typeof ClassicEditor !== 'undefined') {
-                    ClassicEditor.create(el).catch(() => {});
+                if (typeof window.initRichEditor === 'function') {
+                    window.initRichEditor(el);
                 }
             });
         });
@@ -369,13 +558,211 @@ document.addEventListener('DOMContentLoaded', function () {
                     },
                 });
                 if (!res.ok) throw new Error('Delete failed');
-                deleteImgBtn.closest('.image-item')?.remove();
+                const itemEl = deleteImgBtn.closest('.image-item');
+                const cardEl = itemEl?.querySelector('.gallery-thumb-card');
+                if (cardEl) {
+                    cardEl.classList.add('is-removing');
+                    setTimeout(() => {
+                        itemEl.remove();
+                        updateGalleryCountBadge();
+                    }, 240);
+                } else {
+                    itemEl?.remove();
+                    updateGalleryCountBadge();
+                }
             } catch (err) {
                 deleteImgBtn.disabled = false;
                 alert('Không thể xóa ảnh. Vui lòng thử lại.');
             }
         }
     });
+
+    // --- Lightbox Modal ---
+    const lightboxModalEl = document.getElementById('image-lightbox-modal');
+    const lightboxImg = document.getElementById('image-lightbox-img');
+    const lightboxModal = lightboxModalEl && typeof bootstrap !== 'undefined' ? new bootstrap.Modal(lightboxModalEl) : null;
+
+    document.addEventListener('click', function (e) {
+        const zoomBtn = e.target.closest('.btn-preview-lightbox');
+        if (zoomBtn && lightboxModal && lightboxImg) {
+            e.stopPropagation();
+            const src = zoomBtn.getAttribute('data-src');
+            if (src) {
+                lightboxImg.src = src;
+                lightboxModal.show();
+            }
+        }
+    });
+
+    // --- Featured Image Dropzone & Live Preview ---
+    const featuredInput = document.getElementById('featured-img-input');
+    const featuredZone = document.getElementById('featured-dropzone');
+    const featuredPreviewWrap = document.getElementById('featured-preview-wrap');
+    const featuredEmptyWrap = document.getElementById('featured-empty-wrap');
+    const featuredPreviewImg = document.getElementById('featured-preview-img');
+    const featuredLightboxBtn = document.getElementById('featured-lightbox-btn');
+    const featuredBadge = document.getElementById('featured-file-badge');
+
+    function handleFeaturedFile(file) {
+        if (!file || !file.type.startsWith('image/')) return;
+        const url = URL.createObjectURL(file);
+        featuredPreviewImg.src = url;
+        featuredLightboxBtn?.setAttribute('data-src', url);
+        featuredPreviewWrap?.classList.remove('d-none');
+        featuredEmptyWrap?.classList.add('d-none');
+        if (featuredBadge) {
+            const kb = (file.size / 1024).toFixed(0);
+            featuredBadge.textContent = file.size > 1024 * 1024
+                ? `Mới chọn (${(file.size / 1048576).toFixed(1)}MB → nén ≤1MB)`
+                : `Mới chọn (${kb}KB)`;
+            featuredBadge.classList.remove('d-none');
+        }
+    }
+
+    if (featuredZone && featuredInput) {
+        featuredZone.addEventListener('click', (e) => {
+            if (e.target.closest('.btn-preview-lightbox')) return;
+            featuredInput.click();
+        });
+        featuredInput.addEventListener('change', () => {
+            if (featuredInput.files?.[0]) handleFeaturedFile(featuredInput.files[0]);
+        });
+        ['dragenter', 'dragover'].forEach(evt => {
+            featuredZone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                featuredZone.classList.add('is-dragover');
+            });
+        });
+        ['dragleave', 'drop'].forEach(evt => {
+            featuredZone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                featuredZone.classList.remove('is-dragover');
+            });
+        });
+        featuredZone.addEventListener('drop', (e) => {
+            const file = e.dataTransfer?.files?.[0];
+            if (file && file.type.startsWith('image/')) {
+                const dt = new DataTransfer();
+                dt.items.add(file);
+                featuredInput.files = dt.files;
+                handleFeaturedFile(file);
+            }
+        });
+    }
+
+    // --- Gallery Dropzone & Multi-file Pending Previews ---
+    const galleryInput = document.getElementById('gallery-img-input');
+    const galleryZone = document.getElementById('gallery-dropzone');
+    const pendingWrap = document.getElementById('gallery-pending-wrap');
+    const pendingGrid = document.getElementById('gallery-pending-grid');
+    const pendingCount = document.getElementById('gallery-pending-count');
+    const clearPendingBtn = document.getElementById('gallery-clear-pending');
+    const galleryCountBadge = document.getElementById('gallery-count-badge');
+    const galleryDT = new DataTransfer();
+
+    function updateGalleryCountBadge() {
+        if (!galleryCountBadge) return;
+        const existing = document.querySelectorAll('#gallery-existing-grid .image-item').length;
+        const pending = galleryDT.files.length;
+        galleryCountBadge.textContent = pending > 0 ? `${existing} + ${pending} mới` : `${existing} ảnh`;
+    }
+
+    function renderPendingGallery() {
+        if (!pendingWrap || !pendingGrid) return;
+        pendingGrid.innerHTML = '';
+        const files = Array.from(galleryDT.files);
+        if (files.length === 0) {
+            pendingWrap.classList.add('d-none');
+            updateGalleryCountBadge();
+            return;
+        }
+        pendingWrap.classList.remove('d-none');
+        if (pendingCount) pendingCount.textContent = files.length;
+
+        files.forEach((file, idx) => {
+            const url = URL.createObjectURL(file);
+            const col = document.createElement('div');
+            col.className = 'col-4';
+            col.innerHTML = `
+                <div class="gallery-thumb-card border-success">
+                    <img src="${url}" alt="New">
+                    <span class="badge bg-success position-absolute top-0 start-0 m-1" style="font-size:9px;">Mới</span>
+                    <div class="gallery-thumb-overlay">
+                        <button type="button" class="gallery-action-btn btn-zoom btn-preview-lightbox" data-src="${url}" title="Xem lớn">
+                            <i class="ri-zoom-in-line"></i>
+                        </button>
+                        <button type="button" class="gallery-action-btn btn-del btn-remove-pending" data-idx="${idx}" title="Bỏ chọn">
+                            <i class="ri-close-line"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+            pendingGrid.appendChild(col);
+        });
+        updateGalleryCountBadge();
+    }
+
+    function addGalleryFiles(fileList) {
+        Array.from(fileList || []).forEach(file => {
+            if (file.type.startsWith('image/')) {
+                galleryDT.items.add(file);
+            }
+        });
+        if (galleryInput) galleryInput.files = galleryDT.files;
+        renderPendingGallery();
+    }
+
+    if (galleryZone && galleryInput) {
+        galleryZone.addEventListener('click', () => galleryInput.click());
+        galleryInput.addEventListener('change', () => addGalleryFiles(galleryInput.files));
+
+        ['dragenter', 'dragover'].forEach(evt => {
+            galleryZone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                galleryZone.classList.add('is-dragover');
+            });
+        });
+        ['dragleave', 'drop'].forEach(evt => {
+            galleryZone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                galleryZone.classList.remove('is-dragover');
+            });
+        });
+        galleryZone.addEventListener('drop', (e) => {
+            addGalleryFiles(e.dataTransfer?.files);
+        });
+    }
+
+    pendingGrid?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.btn-remove-pending');
+        if (!btn) return;
+        const removeIdx = Number(btn.getAttribute('data-idx'));
+        const nextDT = new DataTransfer();
+        Array.from(galleryDT.files).forEach((f, i) => {
+            if (i !== removeIdx) nextDT.items.add(f);
+        });
+        galleryDT.items.clear();
+        Array.from(nextDT.files).forEach(f => galleryDT.items.add(f));
+        if (galleryInput) galleryInput.files = galleryDT.files;
+        renderPendingGallery();
+    });
+
+    clearPendingBtn?.addEventListener('click', () => {
+        galleryDT.items.clear();
+        if (galleryInput) galleryInput.files = galleryDT.files;
+        renderPendingGallery();
+    });
 });
 </script>
+
+<div class="modal fade" id="image-lightbox-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content bg-transparent border-0 shadow-none">
+            <div class="modal-body p-0 text-center position-relative">
+                <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-2 bg-dark bg-opacity-50 rounded-circle p-2" data-bs-dismiss="modal" aria-label="Close"></button>
+                <img id="image-lightbox-img" src="" class="img-fluid rounded shadow-lg" style="max-height:85vh;" alt="Preview">
+            </div>
+        </div>
+    </div>
+</div>
 @endpush

@@ -46,6 +46,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::resource('sliders', SliderController::class)->except(['show']);
         Route::get('posts/search-projects', [PostController::class, 'searchProjects'])->name('posts.search-projects');
         Route::post('posts/quick-create', [PostController::class, 'quickCreate'])->name('posts.quick-create');
+        Route::post('upload-image', [PostController::class, 'uploadEditorImage'])->name('upload-image');
         Route::delete('posts/sections/{section}', [PostController::class, 'destroySection'])->name('posts.sections.destroy');
         Route::delete('posts/images/{image}', [PostController::class, 'destroyImage'])->name('posts.images.destroy');
         Route::resource('posts', PostController::class)->except(['show']);

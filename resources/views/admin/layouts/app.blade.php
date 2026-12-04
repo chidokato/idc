@@ -259,9 +259,54 @@
     <script src="{{ asset('admin-assets/js/app.js') }}"></script>
     <script src="https://cdn.ckeditor.com/ckeditor5/41.4.2/classic/ckeditor.js"></script>
     <script>
-    document.querySelectorAll('textarea.rich-editor').forEach(el => {
-        ClassicEditor.create(el).catch(() => {});
-    });
+    (function () {
+        const uploadUrl = @json(route('admin.upload-image'));
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+        function CKEditorUploadAdapterPlugin(editor) {
+            editor.plugins.get('FileRepository').createUploadAdapter = (loader) => {
+                let controller = null;
+                return {
+                    upload: () => {
+                        return loader.file.then(file => {
+                            controller = new AbortController();
+                            const data = new FormData();
+                            data.append('upload', file);
+
+                            return fetch(uploadUrl, {
+                                method: 'POST',
+                                headers: {
+                                    'X-CSRF-TOKEN': csrfToken,
+                                    'Accept': 'application/json',
+                                },
+                                body: data,
+                                signal: controller.signal,
+                            }).then(async res => {
+                                const json = await res.json().catch(() => ({}));
+                                if (!res.ok || !json.url) {
+                                    const msg = json.errors?.upload?.[0] || json.error?.message || json.message || 'Upload ảnh thất bại.';
+                                    throw new Error(msg);
+                                }
+                                return { default: json.url };
+                            });
+                        });
+                    },
+                    abort: () => {
+                        if (controller) controller.abort();
+                    },
+                };
+            };
+        }
+
+        window.initRichEditor = function (el) {
+            if (!el || typeof ClassicEditor === 'undefined') return Promise.resolve(null);
+            return ClassicEditor.create(el, {
+                extraPlugins: [CKEditorUploadAdapterPlugin],
+            }).catch(() => null);
+        };
+
+        document.querySelectorAll('textarea.rich-editor').forEach(el => window.initRichEditor(el));
+    })();
     </script>
     @stack('js')
     @stack('scripts')
