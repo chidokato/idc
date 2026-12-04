@@ -14,12 +14,19 @@
         <div class="card-body">
             <div class="card-body-wrap">
                 <h5 class="card-title"><a href="{{ locale_url(($val->category?->slug ?? '') . '/' . $val->slug) }}" class="text-truncate">{{$val->name}}</a></h5>
-                <div class="card-info" title="{{$val->address}}{{ $val->street_id ? ', '.$val->Street?->name:'' }}{{$val->ward_id? ', '.$val->Ward?->name:''}}{{', '.$val->District?->name}}{{', '.$val->Province?->name}}">
+                @php
+                    $wardLabel = $val->ward_id && $val->Ward ? trim(($val->Ward->prefix ? $val->Ward->prefix . ' ' : '') . $val->Ward->name) : null;
+                    $cardAddress = collect([
+                        $val->address,
+                        $val->street_id ? $val->Street?->name : null,
+                        $wardLabel,
+                        $val->district_id ? $val->District?->name : null,
+                        $val->province_id ? $val->Province?->name : null,
+                    ])->filter(fn($v) => filled($v))->implode(', ');
+                @endphp
+                <div class="card-info" title="{{ $cardAddress }}">
                     <span class="text-truncate-set text-truncate-set-1">
-                        {{$val->address}}
-                        {{ $val->street_id ? ($val->address?', ':'').$val->Street?->name:'' }}
-                        {{$val->district_id? ', '.$val->District?->name : '' }}
-                        {{$val->province_id? ', '.$val->Province?->name : ''}}
+                        {{ $cardAddress }}
                     </span>
                 </div>
             </div>

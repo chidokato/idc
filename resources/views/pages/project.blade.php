@@ -63,7 +63,17 @@
             <div class="heading">
                 <div class="left">
                     <h1 class="text-uppercase title-cat">{{$post->name}}</h1>
-                    <div class="address"><i class="icon-location me-1"></i> {{$post->address}}{{ $post->street_id ? ', '.$post->Street?->name:'' }}{{$post->ward_id? ', '.$post->Ward?->name:''}}{{', '.$post->District?->name}}{{', '.$post->Province?->name}} <a target="_blank" href="{{$post->maps ? $post->maps:''}}">{{ __('site.view_on_map') }}</a></div>
+                    @php
+                        $wardLabel = $post->ward_id && $post->Ward ? trim(($post->Ward->prefix ? $post->Ward->prefix . ' ' : '') . $post->Ward->name) : null;
+                        $fullAddress = collect([
+                            $post->address,
+                            $post->street_id ? $post->Street?->name : null,
+                            $wardLabel,
+                            $post->district_id ? $post->District?->name : null,
+                            $post->province_id ? $post->Province?->name : null,
+                        ])->filter(fn($v) => filled($v))->implode(', ');
+                    @endphp
+                    <div class="address"><i class="icon-location me-1"></i> {{ $fullAddress }} <a target="_blank" href="{{$post->maps ? $post->maps:''}}">{{ __('site.view_on_map') }}</a></div>
                 </div>
                 <div class="right">
                     <div class="price"> <span style="font-size: 1.2rem;">{{ __('site.price') }}: </span>
