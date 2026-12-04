@@ -376,6 +376,11 @@ class SsoController extends Controller
             ? SsoApp::findByKey('main')
             : SsoApp::findActiveByKey($appKey);
         abort_unless($appConfig, 404, 'Ứng dụng không tồn tại hoặc đang tạm khóa.');
+
+        // Keep internal CMS redirect on the current host/base path (local or server)
+        if ($appKey === 'main') {
+            $appConfig['url'] = rtrim(url('/'), '/');
+        }
         $hccUser = null;
         if (session('sso_hcc_user_id')) {
             try {
