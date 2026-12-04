@@ -20,12 +20,14 @@ class HomeController extends Controller
             ->where('hot', 'true')
             ->where('status', 'true')
             ->where('sort_by', 'Product')
+            ->orderBy('updated_at', 'desc')
             ->orderBy('id', 'desc')
             ->take(8)
             ->get();
         $news = Post::with(['translations', 'Category.translations'])
             ->where('sort_by', 'News')
             ->where('status', 'true')
+            ->orderBy('updated_at', 'desc')
             ->orderBy('id', 'desc')
             ->take(5)
             ->get();
@@ -82,7 +84,7 @@ class HomeController extends Controller
             }
 
             $perPage = (int) $request->get('per_page', 12);
-            $posts = $query->orderBy('id', 'DESC')->paginate($perPage)->appends($request->query());
+            $posts = $query->orderBy('updated_at', 'DESC')->orderBy('id', 'DESC')->paginate($perPage)->appends($request->query());
 
             return view('pages.category', compact('data', 'cats', 'provinces', 'posts'));
         }
@@ -96,6 +98,7 @@ class HomeController extends Controller
             $posts = Post::with(['translations', 'Category.translations', 'User'])
                 ->whereIn('category_id', $catArray)
                 ->where('status', 'true')
+                ->orderBy('updated_at', 'DESC')
                 ->orderBy('id', 'DESC')
                 ->paginate((int) $request->get('per_page', 12))
                 ->appends($request->query());
@@ -116,6 +119,7 @@ class HomeController extends Controller
         $posts = Post::with(['translations', 'Category.translations', 'Province.translations', 'District', 'Street'])
             ->where('province_id', $data->id)
             ->where('status', 'true')
+            ->orderBy('updated_at', 'DESC')
             ->orderBy('id', 'DESC')
             ->paginate(30);
 
@@ -150,6 +154,7 @@ class HomeController extends Controller
             ->where('category_id', $post->category_id)
             ->where('status', 'true')
             ->where('id', '<>', $post->id)
+            ->orderBy('updated_at', 'desc')
             ->orderBy('id', 'desc')
             ->take(10)
             ->get();

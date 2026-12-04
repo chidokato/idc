@@ -29,6 +29,7 @@ class PostController extends Controller
 
         $query = Post::with(['translations', 'Category.translations', 'Province.translations'])
             ->where('sort_by', $type)
+            ->orderBy('updated_at', 'desc')
             ->orderBy('id', 'desc');
 
         $allCategories = Category::with('translations')->where('sort_by', $type)->orderBy('id')->get();
@@ -275,6 +276,7 @@ class PostController extends Controller
         }
 
         $this->syncSections($post, $request);
+        $post->touch();
 
         return redirect()->route('admin.posts.edit', $post)->with('success', 'Cập nhật bài viết thành công!');
     }
