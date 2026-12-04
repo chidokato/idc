@@ -54,26 +54,43 @@
 
 <div id="popup-banggia" class="popup-overlay">
     <div class="popup-content">
-        <span class="close-popup">&times;</span>
-        <h3>{{ __('site.get_price_list') }}</h3>
-        <form id="validateForm" method="post" action="{{ locale_url('question') }}">
-        @csrf
-            <input type="hidden" id="current-url" name="url" value="">
-            <label>
-                <input type="text" name="name" placeholder="{{ __('site.full_name_required') }}">
-            </label>
-            <label>
-                <input type="text" name="phone" placeholder="{{ __('site.phone_required') }}">
-            </label>
-            <label>
-                <input type="text" name="email" placeholder="{{ __('site.email_address') }}">
-            </label>
-            <label>
-                <input type="text" name="content" placeholder="{{ __('site.interested_project') }}">
-            </label>
-            <p class="sub">{{ __('site.privacy_agree_prefix') }} <a target="_blank" href="https://indochinerealestate.vn/tin-noi-bo/chinh-sach-bao-mat-thong-tin-indochine-real-estate">{{ __('site.privacy_policy') }}</a> {{ __('site.privacy_agree_suffix') }}</p>
-            <button class="btn btn-circle" type="submit">{{ __('site.submit_quote') }}</button>
-        </form>
+        <div class="popup-header">
+            <span class="close-popup" aria-label="Close">&times;</span>
+            <div class="popup-brand">INDOCHINE REAL ESTATE</div>
+            <h3>{{ __('site.get_price_list') }}</h3>
+        </div>
+        <div class="popup-body">
+            <form id="validateForm" method="post" action="{{ locale_url('question') }}">
+                @csrf
+                <input type="hidden" id="current-url" name="url" value="">
+                <div class="popup-field">
+                    <span class="popup-field-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    </span>
+                    <input type="text" name="name" placeholder="{{ __('site.full_name_required') }}">
+                </div>
+                <div class="popup-field">
+                    <span class="popup-field-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                    </span>
+                    <input type="text" name="phone" placeholder="{{ __('site.phone_required') }}">
+                </div>
+                <div class="popup-field">
+                    <span class="popup-field-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                    </span>
+                    <input type="text" name="email" placeholder="{{ __('site.email_address') }}">
+                </div>
+                <div class="popup-field">
+                    <span class="popup-field-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01"/><path d="M9 12v.01"/><path d="M9 15v.01"/><path d="M9 18v.01"/></svg>
+                    </span>
+                    <input type="text" name="content" placeholder="{{ __('site.interested_project') }}">
+                </div>
+                <p class="sub">{{ __('site.privacy_agree_prefix') }} <a target="_blank" href="https://indochinerealestate.vn/tin-noi-bo/chinh-sach-bao-mat-thong-tin-indochine-real-estate">{{ __('site.privacy_policy') }}</a> {{ __('site.privacy_agree_suffix') }}</p>
+                <button class="btn popup-submit-btn" type="submit">{{ __('site.submit_quote') }}</button>
+            </form>
+        </div>
     </div>
 </div>
 
