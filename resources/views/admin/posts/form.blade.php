@@ -314,6 +314,12 @@
         <i class="ri-save-line"></i>
         <span>Lưu lại</span>
     </button>
+    @if($item->exists && $item->Category?->slug && $item->slug)
+        <a href="{{ locale_url($item->Category->slug . '/' . $item->slug) }}" target="_blank" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1">
+            <i class="ri-external-link-line"></i>
+            <span>{{ $type === 'Product' ? 'Xem dự án' : 'Xem bài viết' }}</span>
+        </a>
+    @endif
 @endsection
 
 @section('content')
