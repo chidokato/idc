@@ -117,6 +117,8 @@ class PostController extends Controller
         $post->user_id = Auth::id();
         $post->status = 'true';
         $post->sort_by = 'Product';
+        $rawSlug = $slug ?: Str::random(8);
+        $post->setRawAttributes(array_merge($post->getAttributes(), ['slug' => $rawSlug]));
         $post->save();
 
         $vi = $post->translateOrNew('vi');
@@ -169,6 +171,12 @@ class PostController extends Controller
         $post = new Post();
         $post->user_id = Auth::id();
         $post->sort_by = $type;
+        $viSlug = trim((string) $request->input('translations.vi.slug', ''));
+        if ($viSlug === '') {
+            $viSlug = Str::slug((string) $request->input('translations.vi.name', ''), '-');
+        }
+        $rawSlug = $viSlug !== '' ? $viSlug : Str::random(8);
+        $post->setRawAttributes(array_merge($post->getAttributes(), ['slug' => $rawSlug]));
         $post->status = $request->has('status') ? 'true' : 'false';
         $post->category_id = $request->input('category_id');
         $post->province_id = $request->input('province_id') ?: null;
