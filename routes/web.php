@@ -51,6 +51,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::delete('posts/images/{image}', [PostController::class, 'destroyImage'])->name('posts.images.destroy');
         Route::resource('posts', PostController::class)->except(['show']);
         Route::resource('provinces', ProvinceController::class)->only(['index', 'edit', 'update']);
+        Route::get('provinces/{province}/wards', [PostController::class, 'getWards'])->name('provinces.wards');
         Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
         Route::put('settings', [SettingController::class, 'update'])->name('settings.update');
         Route::get('customers', [CustomerController::class, 'index'])->name('customers.index');

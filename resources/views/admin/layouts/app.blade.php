@@ -17,7 +17,11 @@
     <link href="{{ asset('admin-assets/css/my-custom.css') }}" rel="stylesheet" type="text/css" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <style>
-        .ck-editor__editable { min-height: 220px; }
+        .ck-editor__editable {
+            min-height: 220px;
+            max-height: 420px;
+            overflow-y: auto;
+        }
     </style>
     @stack('css')
     @stack('styles')
@@ -305,7 +309,11 @@
             }).catch(() => null);
         };
 
-        document.querySelectorAll('textarea.rich-editor').forEach(el => window.initRichEditor(el));
+        document.querySelectorAll('textarea.rich-editor').forEach(el => {
+            if (!el.closest('.section-modal')) {
+                window.initRichEditor(el);
+            }
+        });
     })();
     </script>
     @stack('js')

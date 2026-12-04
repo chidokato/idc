@@ -8,6 +8,7 @@ use App\Models\Images;
 use App\Models\Post;
 use App\Models\Province;
 use App\Models\Section;
+use App\Models\Ward;
 use App\Traits\SavesTranslations;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -155,9 +156,10 @@ class PostController extends Controller
         $type = $request->get('type', 'Product');
         $item = new Post(['sort_by' => $type, 'status' => 'true']);
         $categories = Category::with('translations')->where('sort_by', $type)->get();
-        $provinces = Province::with('translations')->get();
+        $provinces = Province::with('translations')->orderBy('name')->get();
+        $wards = collect();
 
-        return view('admin.posts.form', compact('item', 'type', 'categories', 'provinces'));
+        return view('admin.posts.form', compact('item', 'type', 'categories', 'provinces', 'wards'));
     }
 
     public function store(Request $request)
@@ -168,7 +170,11 @@ class PostController extends Controller
         $post->sort_by = $type;
         $post->status = $request->has('status') ? 'true' : 'false';
         $post->category_id = $request->input('category_id');
-        $post->province_id = $request->input('province_id');
+        $post->province_id = $request->input('province_id') ?: null;
+        $post->ward_id = $request->input('ward_id') ?: null;
+        if ($post->ward_id) {
+            $post->district_id = null;
+        }
         $post->price = str_replace('.', '', (string) $request->input('price'));
         $post->price_max = str_replace('.', '', (string) $request->input('price_max'));
         $post->acreage = $request->input('acreage');
@@ -212,13 +218,17 @@ class PostController extends Controller
         $post->load(['translations', 'Images', 'Section.translations', 'Section.Images']);
         $type = $post->sort_by ?: 'Product';
         $categories = Category::with('translations')->where('sort_by', $type)->get();
-        $provinces = Province::with('translations')->get();
+        $provinces = Province::with('translations')->orderBy('name')->get();
+        $wards = $post->province_id
+            ? Ward::where('province_id', $post->province_id)->orderBy('name')->get()
+            : collect();
 
         return view('admin.posts.form', [
             'item' => $post,
             'type' => $type,
             'categories' => $categories,
             'provinces' => $provinces,
+            'wards' => $wards,
         ]);
     }
 
@@ -226,7 +236,11 @@ class PostController extends Controller
     {
         $post->status = $request->has('status') ? 'true' : 'false';
         $post->category_id = $request->input('category_id');
-        $post->province_id = $request->input('province_id');
+        $post->province_id = $request->input('province_id') ?: null;
+        $post->ward_id = $request->input('ward_id') ?: null;
+        if ($post->ward_id) {
+            $post->district_id = null;
+        }
         $post->price = str_replace('.', '', (string) $request->input('price'));
         $post->price_max = str_replace('.', '', (string) $request->input('price_max'));
         $post->acreage = $request->input('acreage');
@@ -329,18 +343,27 @@ class PostController extends Controller
             }
             $section->save();
 
-            // Update existing image names
+            // Update existing image names and locales
+            $allowedLocales = array_keys(supported_locales());
             foreach ($secData['image_names'] ?? [] as $imgId => $imgName) {
                 $img = Images::where('id', $imgId)->where('section_id', $section->id)->first();
                 if ($img) {
                     $img->name = (string) $imgName;
+                    if (array_key_exists($imgId, $secData['image_locales'] ?? [])) {
+                        $loc = trim((string) $secData['image_locales'][$imgId]);
+                        $img->locale = in_array($loc, $allowedLocales, true) ? $loc : null;
+                    }
                     $img->save();
                 }
             }
 
             // Upload new images for this section
             if ($request->hasFile("sections.{$secId}.images")) {
-                $this->storeSectionImages($section, $request->file("sections.{$secId}.images"));
+                $this->storeSectionImages(
+                    $section,
+                    $request->file("sections.{$secId}.images"),
+                    $request->input("sections.{$secId}.new_image_locales", [])
+                );
             }
         }
 
@@ -384,20 +407,27 @@ class PostController extends Controller
             $section->save();
 
             if ($request->hasFile("new_sections.{$newKey}.images")) {
-                $this->storeSectionImages($section, $request->file("new_sections.{$newKey}.images"));
+                $this->storeSectionImages(
+                    $section,
+                    $request->file("new_sections.{$newKey}.images"),
+                    $request->input("new_sections.{$newKey}.new_image_locales", [])
+                );
             }
         }
     }
 
-    private function storeSectionImages(Section $section, array $files): void
+    private function storeSectionImages(Section $section, array $files, array $newLocales = []): void
     {
-        foreach ($files as $file) {
+        $allowedLocales = array_keys(supported_locales());
+        foreach ($files as $idx => $file) {
             if (!$file) {
                 continue;
             }
+            $loc = trim((string) ($newLocales[$idx] ?? ''));
             $filename = $this->uploadImage($file, 'data/images');
             $img = new Images();
             $img->section_id = $section->id;
+            $img->locale = in_array($loc, $allowedLocales, true) ? $loc : null;
             $img->img = $filename;
             $img->name = $filename;
             $img->save();
@@ -409,6 +439,15 @@ class PostController extends Controller
         $type = $post->sort_by ?: 'Product';
         $post->delete();
         return redirect()->route('admin.posts.index', ['type' => $type])->with('success', 'Đã xóa bài viết!');
+    }
+
+    public function getWards(Province $province)
+    {
+        $wards = Ward::where('province_id', $province->id)
+            ->orderBy('name')
+            ->get(['id', 'name', 'prefix']);
+
+        return response()->json($wards);
     }
 
     /**

@@ -26,17 +26,19 @@
         <div class="tab-pane fade {{ $loop->first ? 'show active' : '' }}"
              id="{{ $tabPrefix }}-{{ $locCode }}"
              role="tabpanel">
+            <div class="row g-3">
             @foreach($fields as $field)
                 @php
                     $fname = $field['name'];
                     $flabel = $field['label'] ?? ucfirst($fname);
                     $ftype = $field['type'] ?? 'text';
+                    $fcol = $field['col'] ?? 'col-12';
                     $prefixName = $namePrefix ?? 'translations';
                     $fval = old("{$prefixName}.{$locCode}.{$fname}", $trans?->{$fname} ?? '');
                     $inputName = "{$prefixName}[{$locCode}][{$fname}]";
                     $inputId = "{$tabPrefix}_{$locCode}_{$fname}";
                 @endphp
-                <div class="mb-3">
+                <div class="{{ $fcol }}">
                     <label for="{{ $inputId }}" class="form-label fw-semibold">
                         {{ $flabel }} <span class="badge bg-light text-dark border">{{ $locMeta['short'] }}</span>
                     </label>
@@ -54,6 +56,7 @@
                     @endif
                 </div>
             @endforeach
+            </div>
         </div>
     @endforeach
 </div>

@@ -2,7 +2,100 @@
 @section('page_title', $item->exists ? 'Chỉnh sửa ' . ($type === 'Product' ? 'Dự án' : 'Tin tức') : 'Thêm mới ' . ($type === 'Product' ? 'Dự án' : 'Tin tức'))
 
 @push('styles')
+<link href="{{ asset('admin-assets/libs/select2/select2.min.css') }}" rel="stylesheet" type="text/css" />
 <style>
+    .select2-container--default .select2-selection--single {
+        position: relative;
+        height: 38px;
+        border: 1px solid var(--vz-input-border-custom, #ced4da);
+        border-radius: var(--vz-border-radius, 0.25rem);
+        display: flex;
+        align-items: center;
+        background-color: var(--vz-input-bg-custom, #fff);
+        transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+    }
+    .select2-container--default.select2-container--focus .select2-selection--single,
+    .select2-container--default.select2-container--open .select2-selection--single {
+        border-color: #405189;
+        box-shadow: 0 0 0 0.18rem rgba(64, 81, 137, 0.15);
+        outline: 0;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        width: 100%;
+        line-height: 36px;
+        padding-left: 12px;
+        padding-right: 46px;
+        color: var(--vz-body-color, #212529);
+        font-size: 0.875rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__placeholder {
+        color: #878a99;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 36px;
+        right: 8px;
+        top: 0;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__clear {
+        position: absolute;
+        right: 26px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 18px;
+        height: 18px;
+        line-height: 16px;
+        text-align: center;
+        border-radius: 50%;
+        font-size: 14px;
+        font-weight: 600;
+        color: #878a99;
+        background: transparent;
+        margin: 0;
+        transition: all 0.15s ease;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__clear:hover {
+        color: #f06548;
+        background: rgba(240, 101, 72, 0.12);
+    }
+    .select2-dropdown {
+        border: 1px solid #d8e0ea;
+        border-radius: 8px;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+        overflow: hidden;
+        margin-top: 4px;
+    }
+    .select2-container--default .select2-search--dropdown {
+        padding: 8px;
+        background: #f8fafc;
+        border-bottom: 1px solid #eef2f7;
+    }
+    .select2-container--default .select2-search--dropdown .select2-search__field {
+        border: 1px solid #ced4da;
+        border-radius: 6px;
+        padding: 6px 10px;
+        font-size: 0.85rem;
+        outline: none;
+    }
+    .select2-container--default .select2-search--dropdown .select2-search__field:focus {
+        border-color: #405189;
+        box-shadow: 0 0 0 2px rgba(64, 81, 137, 0.12);
+    }
+    .select2-container--default .select2-results__option {
+        padding: 7px 12px;
+        font-size: 0.86rem;
+    }
+    .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable {
+        background-color: #405189;
+        color: #fff;
+    }
+    .select2-container--default .select2-results__option--selected {
+        background-color: #eef2ff;
+        color: #405189;
+        font-weight: 600;
+    }
     .media-dropzone {
         position: relative;
         border: 2px dashed #cfd8e3;
@@ -132,6 +225,83 @@
     .media-dropzone:hover .dropzone-icon {
         transform: translateY(-2px);
     }
+    .section-list-row {
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        background: #fff;
+        padding: 12px 16px;
+        transition: all 0.2s ease;
+        cursor: pointer;
+    }
+    .section-list-row:hover {
+        border-color: #405189;
+        background: #f8faff;
+        box-shadow: 0 4px 12px rgba(64, 81, 137, 0.08);
+        transform: translateY(-1px);
+    }
+    .section-stt-pill {
+        min-width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        background: #eef2ff;
+        color: #405189;
+        font-weight: 700;
+        font-size: 13px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    #image-lightbox-modal {
+        z-index: 1080;
+    }
+    .section-modal .modal-dialog {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        margin: 0;
+        width: min(1420px, 97vw);
+        max-width: 100%;
+        height: 100vh;
+        transform: translate3d(100%, 0, 0) !important;
+        transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+    .section-modal.show .modal-dialog {
+        transform: translate3d(0, 0, 0) !important;
+    }
+    .section-modal .modal-content {
+        height: 100%;
+        border: 0;
+        border-radius: 0;
+        box-shadow: -8px 0 32px rgba(15, 23, 42, 0.16);
+    }
+    .section-modal .modal-body {
+        overflow-y: auto;
+    }
+    .section-modal .ck-editor__editable {
+        max-height: 520px;
+    }
+    .section-locale-pill {
+        border: 1px solid #dbe2ea;
+        background: #fff;
+        color: #475569;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 3px 9px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+    .section-locale-pill:hover {
+        border-color: #405189;
+        color: #405189;
+    }
+    .section-locale-pill.active {
+        background: #405189;
+        border-color: #405189;
+        color: #fff;
+    }
 </style>
 @endpush
 
@@ -156,108 +326,324 @@
         <div class="col-lg-8">
             <div class="card p-4 mb-4">
                 <h6 class="fw-bold mb-3">Nội dung chính (5 ngôn ngữ)</h6>
-                @include('admin.partials.lang_tabs', [
-                    'tabPrefix' => 'post_main',
-                    'model' => $item,
-                    'fields' => array_filter([
-                        ['name' => 'name', 'label' => 'Tiêu đề / Tên', 'type' => 'text'],
-                        ['name' => 'slug', 'label' => 'Slug URL', 'type' => 'text'],
-                        $type === 'Product' ? ['name' => 'address', 'label' => 'Địa chỉ', 'type' => 'text'] : null,
-                        ['name' => 'detail', 'label' => 'Mô tả ngắn', 'type' => 'textarea', 'rows' => 3],
-                        ['name' => 'content', 'label' => 'Nội dung chi tiết', 'type' => 'textarea', 'class' => 'rich-editor', 'rows' => 6],
-                        ['name' => 'title', 'label' => 'SEO Title', 'type' => 'text'],
-                        ['name' => 'description', 'label' => 'SEO Description', 'type' => 'textarea', 'rows' => 2],
-                    ]),
-                ])
+                @if($type === 'Product')
+                    @php $postLocales = supported_locales(); @endphp
+                    <ul class="nav nav-tabs mb-3" id="post-main-lang-tabs" role="tablist">
+                        @foreach($postLocales as $locCode => $locMeta)
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link {{ $loop->first ? 'active' : '' }}"
+                                        data-post-locale="{{ $locCode }}"
+                                        type="button"
+                                        role="tab">
+                                    <strong>{{ $locMeta['short'] }}</strong> <span class="text-muted small">({{ $locMeta['native'] }})</span>
+                                </button>
+                            </li>
+                        @endforeach
+                    </ul>
+
+                    <div class="mb-3">
+                        @foreach($postLocales as $locCode => $locMeta)
+                            @php $trans = $item->exists ? $item->translate($locCode) : null; @endphp
+                            <div class="post-main-pane {{ $loop->first ? '' : 'd-none' }}" data-locale="{{ $locCode }}">
+                                <div class="row g-3">
+                                    <div class="col-12">
+                                        <label for="post_main_{{ $locCode }}_name" class="form-label fw-semibold">
+                                            Tiêu đề / Tên <span class="badge bg-light text-dark border">{{ $locMeta['short'] }}</span>
+                                        </label>
+                                        <input id="post_main_{{ $locCode }}_name" type="text" name="translations[{{ $locCode }}][name]" value="{{ old("translations.{$locCode}.name", $trans?->name ?? '') }}" class="form-control">
+                                    </div>
+                                    <div class="col-12">
+                                        <label for="post_main_{{ $locCode }}_slug" class="form-label fw-semibold">
+                                            Slug URL <span class="badge bg-light text-dark border">{{ $locMeta['short'] }}</span>
+                                        </label>
+                                        <input id="post_main_{{ $locCode }}_slug" type="text" name="translations[{{ $locCode }}][slug]" value="{{ old("translations.{$locCode}.slug", $trans?->slug ?? '') }}" class="form-control">
+                                    </div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            @foreach($postLocales as $locCode => $locMeta)
+                                @php $trans = $item->exists ? $item->translate($locCode) : null; @endphp
+                                <div class="post-main-pane {{ $loop->first ? '' : 'd-none' }}" data-locale="{{ $locCode }}">
+                                    <label for="post_main_{{ $locCode }}_address" class="form-label fw-semibold">
+                                        Địa chỉ <span class="badge bg-light text-dark border">{{ $locMeta['short'] }}</span>
+                                    </label>
+                                    <input id="post_main_{{ $locCode }}_address" type="text" name="translations[{{ $locCode }}][address]" value="{{ old("translations.{$locCode}.address", $trans?->address ?? '') }}" class="form-control" placeholder="Số nhà, tên đường, dự án...">
+                                </div>
+                            @endforeach
+                        </div>
+                        <div class="col-md-3">
+                            <label for="post-province-select" class="form-label fw-semibold">Tỉnh / Thành phố</label>
+                            <select name="province_id" id="post-province-select" class="form-select">
+                                <option value="">-- Chọn tỉnh thành --</option>
+                                @foreach($provinces as $prov)
+                                    <option value="{{ $prov->id }}" {{ old('province_id', $item->province_id) == $prov->id ? 'selected' : '' }}>{{ $prov->translate('vi')?->name ?: $prov->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="post-ward-select" class="form-label fw-semibold">Phường / Xã</label>
+                            <select name="ward_id" id="post-ward-select" class="form-select">
+                                <option value="">-- Chọn phường xã --</option>
+                                @foreach($wards ?? [] as $w)
+                                    <option value="{{ $w->id }}" {{ old('ward_id', $item->ward_id) == $w->id ? 'selected' : '' }}>{{ trim(($w->prefix ? $w->prefix . ' ' : '') . $w->name) }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        @foreach($postLocales as $locCode => $locMeta)
+                            @php $trans = $item->exists ? $item->translate($locCode) : null; @endphp
+                            <div class="post-main-pane {{ $loop->first ? '' : 'd-none' }}" data-locale="{{ $locCode }}">
+                                <div class="row g-3">
+                                    <div class="col-12">
+                                        <label for="post_main_{{ $locCode }}_detail" class="form-label fw-semibold">
+                                            Mô tả ngắn <span class="badge bg-light text-dark border">{{ $locMeta['short'] }}</span>
+                                        </label>
+                                        <textarea id="post_main_{{ $locCode }}_detail" name="translations[{{ $locCode }}][detail]" class="form-control" rows="3">{{ old("translations.{$locCode}.detail", $trans?->detail ?? '') }}</textarea>
+                                    </div>
+                                    <div class="col-12">
+                                        <label for="post_main_{{ $locCode }}_content" class="form-label fw-semibold">
+                                            Nội dung chi tiết <span class="badge bg-light text-dark border">{{ $locMeta['short'] }}</span>
+                                        </label>
+                                        <textarea id="post_main_{{ $locCode }}_content" name="translations[{{ $locCode }}][content]" class="form-control rich-editor" rows="6">{{ old("translations.{$locCode}.content", $trans?->content ?? '') }}</textarea>
+                                    </div>
+                                    <div class="col-12">
+                                        <label for="post_main_{{ $locCode }}_title" class="form-label fw-semibold">
+                                            SEO Title <span class="badge bg-light text-dark border">{{ $locMeta['short'] }}</span>
+                                        </label>
+                                        <input id="post_main_{{ $locCode }}_title" type="text" name="translations[{{ $locCode }}][title]" value="{{ old("translations.{$locCode}.title", $trans?->title ?? '') }}" class="form-control">
+                                    </div>
+                                    <div class="col-12">
+                                        <label for="post_main_{{ $locCode }}_description" class="form-label fw-semibold">
+                                            SEO Description <span class="badge bg-light text-dark border">{{ $locMeta['short'] }}</span>
+                                        </label>
+                                        <textarea id="post_main_{{ $locCode }}_description" name="translations[{{ $locCode }}][description]" class="form-control" rows="2">{{ old("translations.{$locCode}.description", $trans?->description ?? '') }}</textarea>
+                                    </div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    @include('admin.partials.lang_tabs', [
+                        'tabPrefix' => 'post_main',
+                        'model' => $item,
+                        'fields' => [
+                            ['name' => 'name', 'label' => 'Tiêu đề / Tên', 'type' => 'text'],
+                            ['name' => 'slug', 'label' => 'Slug URL', 'type' => 'text'],
+                            ['name' => 'detail', 'label' => 'Mô tả ngắn', 'type' => 'textarea', 'rows' => 3],
+                            ['name' => 'content', 'label' => 'Nội dung chi tiết', 'type' => 'textarea', 'class' => 'rich-editor', 'rows' => 6],
+                            ['name' => 'title', 'label' => 'SEO Title', 'type' => 'text'],
+                            ['name' => 'description', 'label' => 'SEO Description', 'type' => 'textarea', 'rows' => 2],
+                        ],
+                    ])
+                @endif
             </div>
 
             @if($type === 'Product')
                 <div class="card p-4">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="mb-3">
                         <h6 class="fw-bold m-0">Các mục nội dung (Sections - 5 ngôn ngữ)</h6>
-                        <button type="button" class="btn btn-success btn-sm btn-add-section">
-                            <i class="ri-add-line align-bottom me-1"></i> Thêm Section
-                        </button>
                     </div>
 
-                    <div id="sections-list">
+                    <div id="sections-list" class="d-flex flex-column gap-2">
                         @if($item->exists)
+                            @php
+                                $statusLabels = [1 => 'Kiểu 1', 2 => 'Kiểu 2', 3 => 'Mặt bằng', 0 => 'Ẩn'];
+                            @endphp
                             @foreach($item->Section->sortBy('stt') as $sec)
-                                <div class="border rounded p-3 mb-3 bg-light bg-opacity-50 section-item" data-section-id="{{ $sec->id }}">
-                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                                        <span class="fw-semibold">
-                                            Section #{{ $sec->id }}
-                                            @if($sec->translate('vi')?->tab)
-                                                — <span class="text-primary">{{ $sec->translate('vi')->tab }}</span>
-                                            @endif
-                                        </span>
-                                        <div class="d-flex flex-wrap align-items-center gap-2">
-                                            <div class="input-group input-group-sm" style="width:110px;">
-                                                <span class="input-group-text">STT</span>
-                                                <input type="number" name="sections[{{ $sec->id }}][stt]" value="{{ $sec->stt }}" class="form-control">
+                                @php
+                                    $viTrans = $sec->translate('vi');
+                                    $tabTitle = $viTrans?->tab ?: ('Section #' . $sec->id);
+                                    $headingPreview = $viTrans?->heading ?: '';
+                                    $secStatus = (int) $sec->status;
+                                @endphp
+                                <div class="section-item" data-section-id="{{ $sec->id }}">
+                                    <div class="section-list-row d-flex align-items-center justify-content-between gap-3"
+                                         data-modal-target="#section-modal-{{ $sec->id }}">
+                                        <div class="d-flex align-items-center gap-3 min-w-0">
+                                            <span class="section-stt-pill section-row-stt">{{ $sec->stt }}</span>
+                                            <div class="min-w-0">
+                                                <div class="fw-semibold text-dark text-truncate section-row-title">
+                                                    {{ $tabTitle }}
+                                                    <span class="text-muted fw-normal small ms-1">#{{ $sec->id }}</span>
+                                                </div>
+                                                <div class="text-muted small text-truncate section-row-heading {{ $headingPreview ? '' : 'd-none' }}">
+                                                    {{ $headingPreview }}
+                                                </div>
                                             </div>
-                                            <select name="sections[{{ $sec->id }}][status]" class="form-select form-select-sm" style="width:130px;">
-                                                <option value="1" {{ (int) $sec->status === 1 ? 'selected' : '' }}>Kiểu 1</option>
-                                                <option value="2" {{ (int) $sec->status === 2 ? 'selected' : '' }}>Kiểu 2</option>
-                                                <option value="3" {{ (int) $sec->status === 3 ? 'selected' : '' }}>Mặt bằng</option>
-                                                <option value="0" {{ (int) $sec->status === 0 ? 'selected' : '' }}>Ẩn</option>
-                                            </select>
+                                        </div>
+                                        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                            <span class="badge {{ $secStatus === 0 ? 'bg-secondary-subtle text-secondary' : 'bg-info-subtle text-info' }} section-row-status">
+                                                {{ $statusLabels[$secStatus] ?? 'Kiểu 1' }}
+                                            </span>
+                                            <span class="badge bg-light text-dark border section-row-img-count">
+                                                <i class="ri-image-line me-1"></i>{{ $sec->Images->count() }}
+                                            </span>
                                             <button type="button"
-                                                    class="btn btn-outline-danger btn-sm btn-delete-section"
-                                                    data-url="{{ route('admin.posts.sections.destroy', $sec->id) }}">
-                                                <i class="ri-delete-bin-line"></i> Xóa section
+                                                    class="btn btn-outline-primary btn-sm px-2 py-1 btn-edit-section"
+                                                    title="Chỉnh sửa">
+                                                <i class="ri-edit-line"></i> Sửa
+                                            </button>
+                                            <button type="button"
+                                                    class="btn btn-outline-danger btn-sm px-2 py-1 btn-delete-section"
+                                                    data-url="{{ route('admin.posts.sections.destroy', $sec->id) }}"
+                                                    title="Xóa section">
+                                                <i class="ri-delete-bin-line"></i>
                                             </button>
                                         </div>
                                     </div>
 
-                                    @include('admin.partials.lang_tabs', [
-                                        'tabPrefix' => 'sec_' . $sec->id,
-                                        'namePrefix' => 'sections[' . $sec->id . '][translations]',
-                                        'model' => $sec,
-                                        'fields' => [
-                                            ['name' => 'tab', 'label' => 'Tên Tab', 'type' => 'text'],
-                                            ['name' => 'heading', 'label' => 'Tiêu đề mục', 'type' => 'text'],
-                                            ['name' => 'content', 'label' => 'Nội dung', 'type' => 'textarea', 'class' => 'rich-editor', 'rows' => 4],
-                                        ],
-                                    ])
+                                    <div class="modal fade section-modal" id="section-modal-{{ $sec->id }}" tabindex="-1" data-bs-focus="false" aria-hidden="true">
+                                        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+                                            <div class="modal-content">
+                                                <div class="modal-header bg-light">
+                                                    <h5 class="modal-title fw-bold">
+                                                        <i class="ri-layout-line me-1 text-primary"></i>
+                                                        Chỉnh sửa Section #{{ $sec->id }}
+                                                        @if($viTrans?->tab)
+                                                            — <span class="text-primary modal-section-title-text">{{ $viTrans->tab }}</span>
+                                                        @endif
+                                                    </h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                </div>
+                                                <div class="modal-body p-4">
+                                                    <div class="row g-4">
+                                                        <div class="col-lg-4">
+                                                            <div class="border rounded-3 p-3 bg-light bg-opacity-50">
+                                                                <div class="row g-2 mb-3 pb-3 border-bottom">
+                                                                    <div class="col-5">
+                                                                        <label class="form-label small fw-semibold">Thứ tự (STT)</label>
+                                                                        <input type="number" name="sections[{{ $sec->id }}][stt]" value="{{ $sec->stt }}" class="form-control form-control-sm section-input-stt">
+                                                                    </div>
+                                                                    <div class="col-7">
+                                                                        <label class="form-label small fw-semibold">Kiểu hiển thị</label>
+                                                                        <select name="sections[{{ $sec->id }}][status]" class="form-select form-select-sm section-input-status">
+                                                                            <option value="1" {{ $secStatus === 1 ? 'selected' : '' }}>Kiểu 1</option>
+                                                                            <option value="2" {{ $secStatus === 2 ? 'selected' : '' }}>Kiểu 2</option>
+                                                                            <option value="3" {{ $secStatus === 3 ? 'selected' : '' }}>Mặt bằng</option>
+                                                                            <option value="0" {{ $secStatus === 0 ? 'selected' : '' }}>Ẩn</option>
+                                                                        </select>
+                                                                    </div>
+                                                                </div>
 
-                                    <div class="mt-3 pt-3 border-top">
-                                        <label class="form-label fw-semibold small">Hình ảnh Section</label>
-                                        <input type="file" name="sections[{{ $sec->id }}][images][]" class="form-control form-control-sm mb-2" accept="image/*" multiple>
+                                                                <div class="section-media-box" data-locale-prefix="sections[{{ $sec->id }}]">
+                                                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                                                        <label class="form-label fw-semibold small mb-0">Hình ảnh Section</label>
+                                                                        <span class="badge bg-primary-subtle text-primary section-img-count-badge">{{ $sec->Images->count() }} ảnh</span>
+                                                                    </div>
 
-                                        @if($sec->Images->count() > 0)
-                                            <div class="row g-2 mt-1">
-                                                @foreach($sec->Images as $img)
-                                                    <div class="col-6 col-md-4 col-lg-3 image-item">
-                                                        <div class="border rounded p-2 bg-white h-100 d-flex flex-column gap-2">
-                                                            <div class="position-relative">
-                                                                <img src="{{ asset('data/images/' . $img->img) }}"
-                                                                     class="img-fluid rounded w-100"
-                                                                     style="height:90px; object-fit:cover;">
-                                                                <button type="button"
-                                                                        class="btn btn-danger btn-sm position-absolute top-0 end-0 m-1 px-1 py-0 btn-delete-image"
-                                                                        data-url="{{ route('admin.posts.images.destroy', $img->id) }}"
-                                                                        title="Xóa ảnh">
-                                                                    <i class="ri-close-line"></i>
-                                                                </button>
+                                                                    <div class="d-flex flex-wrap gap-1 mb-1 section-locale-bar">
+                                                                        <button type="button" class="section-locale-pill active" data-locale="">Tất cả</button>
+                                                                        @foreach(supported_locales() as $locCode => $locMeta)
+                                                                            <button type="button" class="section-locale-pill" data-locale="{{ $locCode }}">{{ $locMeta['short'] }}</button>
+                                                                        @endforeach
+                                                                    </div>
+                                                                    <div class="text-muted mb-2 section-locale-hint" style="font-size: 11px;">
+                                                                        Ảnh tải lên mặc định áp dụng cho <strong>tất cả ngôn ngữ</strong>.
+                                                                    </div>
+
+                                                                    <input type="file" name="sections[{{ $sec->id }}][images][]" class="d-none section-media-input" accept="image/*" multiple>
+
+                                                                    <div class="media-dropzone section-media-dropzone text-center py-3 px-2 mb-2">
+                                                                        <div class="dropzone-icon mx-auto mb-1" style="width:34px;height:34px;font-size:17px;">
+                                                                            <i class="ri-upload-cloud-2-line"></i>
+                                                                        </div>
+                                                                        <div class="fw-medium small text-dark">Kéo thả nhiều ảnh vào đây hoặc <span class="text-primary text-decoration-underline">chọn tệp</span></div>
+                                                                        <div class="text-muted" style="font-size: 11px;">Chọn nhiều ảnh cùng lúc • Tự động nén ≤ 1MB</div>
+                                                                    </div>
+
+                                                                    <div class="section-pending-wrap d-none mb-2">
+                                                                        <div class="d-flex justify-content-between align-items-center mb-1">
+                                                                            <span class="small fw-semibold text-success"><i class="ri-sparkling-line me-1"></i>Ảnh mới chờ lưu (<span class="section-pending-count">0</span>)</span>
+                                                                            <button type="button" class="btn btn-link btn-sm text-danger p-0 text-decoration-none section-clear-pending">Xóa tất cả</button>
+                                                                        </div>
+                                                                        <div class="row g-2 section-pending-grid"></div>
+                                                                    </div>
+
+                                                                    @if($sec->Images->count() > 0)
+                                                                        <div class="row g-2 mt-1 section-existing-grid">
+                                                                            @foreach($sec->Images as $img)
+                                                                                @php $imgLocale = $img->locale ?? ''; @endphp
+                                                                                <div class="col-6 image-item" data-img-locale="{{ $imgLocale }}">
+                                                                                    <div class="border rounded-3 p-2 bg-white h-100 d-flex flex-column gap-2 shadow-sm">
+                                                                                        <div class="gallery-thumb-card">
+                                                                                            <img src="{{ asset('data/images/' . $img->img) }}"
+                                                                                                 alt="{{ $img->name ?: 'Section image' }}"
+                                                                                                 style="height:90px;">
+                                                                                            <span class="badge bg-primary position-absolute top-0 start-0 m-1 section-img-locale-badge {{ $imgLocale ? '' : 'd-none' }}" style="font-size:9px;">
+                                                                                                {{ strtoupper($imgLocale) }}
+                                                                                            </span>
+                                                                                            <div class="gallery-thumb-overlay">
+                                                                                                <button type="button"
+                                                                                                        class="gallery-action-btn btn-zoom btn-preview-lightbox"
+                                                                                                        data-src="{{ asset('data/images/' . $img->img) }}"
+                                                                                                        title="Xem lớn">
+                                                                                                    <i class="ri-zoom-in-line"></i>
+                                                                                                </button>
+                                                                                                <button type="button"
+                                                                                                        class="gallery-action-btn btn-del btn-delete-image"
+                                                                                                        data-url="{{ route('admin.posts.images.destroy', $img->id) }}"
+                                                                                                        title="Xóa ảnh">
+                                                                                                    <i class="ri-delete-bin-line"></i>
+                                                                                                </button>
+                                                                                            </div>
+                                                                                        </div>
+                                                                                        <select name="sections[{{ $sec->id }}][image_locales][{{ $img->id }}]"
+                                                                                                class="form-select form-select-sm section-img-locale-select"
+                                                                                                style="font-size: 11px;">
+                                                                                            <option value="" {{ $imgLocale === '' ? 'selected' : '' }}>🌐 Tất cả ngôn ngữ</option>
+                                                                                            @foreach(supported_locales() as $locCode => $locMeta)
+                                                                                                <option value="{{ $locCode }}" {{ $imgLocale === $locCode ? 'selected' : '' }}>Riêng {{ $locMeta['short'] }}</option>
+                                                                                            @endforeach
+                                                                                        </select>
+                                                                                        <input type="text"
+                                                                                               name="sections[{{ $sec->id }}][image_names][{{ $img->id }}]"
+                                                                                               value="{{ $img->name }}"
+                                                                                               class="form-control form-control-sm"
+                                                                                               placeholder="Tên ảnh (tab mặt bằng)">
+                                                                                    </div>
+                                                                                </div>
+                                                                            @endforeach
+                                                                        </div>
+                                                                    @endif
+                                                                </div>
                                                             </div>
-                                                            <input type="text"
-                                                                   name="sections[{{ $sec->id }}][image_names][{{ $img->id }}]"
-                                                                   value="{{ $img->name }}"
-                                                                   class="form-control form-control-sm"
-                                                                   placeholder="Tên ảnh (tab mặt bằng)">
+                                                        </div>
+
+                                                        <div class="col-lg-8">
+                                                            @include('admin.partials.lang_tabs', [
+                                                                'tabPrefix' => 'sec_' . $sec->id,
+                                                                'namePrefix' => 'sections[' . $sec->id . '][translations]',
+                                                                'model' => $sec,
+                                                                'fields' => [
+                                                                    ['name' => 'tab', 'label' => 'Tên Tab', 'type' => 'text', 'col' => 'col-md-3'],
+                                                                    ['name' => 'heading', 'label' => 'Tiêu đề mục', 'type' => 'text', 'col' => 'col-md-9'],
+                                                                    ['name' => 'content', 'label' => 'Nội dung', 'type' => 'textarea', 'class' => 'rich-editor', 'rows' => 4],
+                                                                ],
+                                                            ])
                                                         </div>
                                                     </div>
-                                                @endforeach
+                                                </div>
+                                                <div class="modal-footer bg-light justify-content-between">
+                                                    <span class="text-muted small"><i class="ri-information-line me-1"></i>Bấm <strong>Lưu lại</strong> ở góc trên sau khi chỉnh sửa để cập nhật vào hệ thống.</span>
+                                                    <button type="button" class="btn btn-primary btn-sm px-3" data-bs-dismiss="modal">
+                                                        <i class="ri-check-line me-1"></i>Xong & Đóng
+                                                    </button>
+                                                </div>
                                             </div>
-                                        @endif
+                                        </div>
                                     </div>
                                 </div>
                             @endforeach
                         @endif
                     </div>
 
-                    <div id="new-sections-container"></div>
+                    <div id="new-sections-container" class="d-flex flex-column gap-2 mt-2"></div>
 
                     <div class="mt-2">
                         <button type="button" class="btn btn-success btn-sm btn-add-section">
@@ -280,15 +666,6 @@
                 </div>
 
                 @if($type === 'Product')
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold">Tỉnh / Thành phố</label>
-                        <select name="province_id" class="form-select">
-                            <option value="">-- Chọn tỉnh thành --</option>
-                            @foreach($provinces as $prov)
-                                <option value="{{ $prov->id }}" {{ $item->province_id == $prov->id ? 'selected' : '' }}>{{ $prov->translate('vi')?->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
                     <div class="row g-2 mb-3">
                         <div class="col-6">
                             <label class="form-label small fw-semibold">Giá từ (VNĐ)</label>
@@ -450,40 +827,117 @@
 
 @if($type === 'Product')
 <template id="new-section-template">
-    <div class="border rounded p-3 mb-3 bg-light bg-opacity-50 section-item">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <span class="fw-semibold text-success">Section mới</span>
-            <div class="d-flex flex-wrap align-items-center gap-2">
-                <div class="input-group input-group-sm" style="width:110px;">
-                    <span class="input-group-text">STT</span>
-                    <input type="number" name="new_sections[__INDEX__][stt]" value="0" class="form-control">
+    <div class="section-item">
+        <div class="section-list-row d-flex align-items-center justify-content-between gap-3 border-success-subtle"
+             data-modal-target="#new-section-modal-__INDEX__">
+            <div class="d-flex align-items-center gap-3 min-w-0">
+                <span class="section-stt-pill bg-success-subtle text-success section-row-stt">0</span>
+                <div class="min-w-0">
+                    <div class="fw-semibold text-success text-truncate section-row-title">Section mới</div>
+                    <div class="text-muted small text-truncate section-row-heading d-none"></div>
                 </div>
-                <select name="new_sections[__INDEX__][status]" class="form-select form-select-sm" style="width:130px;">
-                    <option value="1" selected>Kiểu 1</option>
-                    <option value="2">Kiểu 2</option>
-                    <option value="3">Mặt bằng</option>
-                    <option value="0">Ẩn</option>
-                </select>
-                <button type="button" class="btn btn-outline-danger btn-sm btn-remove-new-section">
-                    <i class="ri-close-line"></i> Xóa
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                <span class="badge bg-success-subtle text-success">Mới</span>
+                <span class="badge bg-info-subtle text-info section-row-status">Kiểu 1</span>
+                <span class="badge bg-light text-dark border section-row-img-count">
+                    <i class="ri-image-line me-1"></i>0
+                </span>
+                <button type="button"
+                        class="btn btn-outline-primary btn-sm px-2 py-1 btn-edit-section"
+                        data-modal-target="#new-section-modal-__INDEX__">
+                    <i class="ri-edit-line"></i> Sửa
+                </button>
+                <button type="button" class="btn btn-outline-danger btn-sm px-2 py-1 btn-remove-new-section" title="Xóa">
+                    <i class="ri-delete-bin-line"></i>
                 </button>
             </div>
         </div>
 
-        @include('admin.partials.lang_tabs', [
-            'tabPrefix' => 'new_sec___INDEX__',
-            'namePrefix' => 'new_sections[__INDEX__][translations]',
-            'model' => null,
-            'fields' => [
-                ['name' => 'tab', 'label' => 'Tên Tab', 'type' => 'text'],
-                ['name' => 'heading', 'label' => 'Tiêu đề mục', 'type' => 'text'],
-                ['name' => 'content', 'label' => 'Nội dung', 'type' => 'textarea', 'class' => 'rich-editor-dynamic', 'rows' => 4],
-            ],
-        ])
+        <div class="modal fade section-modal" id="new-section-modal-__INDEX__" tabindex="-1" data-bs-focus="false" aria-hidden="true">
+            <div class="modal-dialog modal-xl modal-dialog-scrollable">
+                <div class="modal-content">
+                    <div class="modal-header bg-light">
+                        <h5 class="modal-title fw-bold text-success">
+                            <i class="ri-add-circle-line me-1"></i>Thêm Section mới
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <div class="row g-4">
+                            <div class="col-lg-4">
+                                <div class="border rounded-3 p-3 bg-light bg-opacity-50">
+                                    <div class="row g-2 mb-3 pb-3 border-bottom">
+                                        <div class="col-5">
+                                            <label class="form-label small fw-semibold">Thứ tự (STT)</label>
+                                            <input type="number" name="new_sections[__INDEX__][stt]" value="0" class="form-control form-control-sm section-input-stt">
+                                        </div>
+                                        <div class="col-7">
+                                            <label class="form-label small fw-semibold">Kiểu hiển thị</label>
+                                            <select name="new_sections[__INDEX__][status]" class="form-select form-select-sm section-input-status">
+                                                <option value="1" selected>Kiểu 1</option>
+                                                <option value="2">Kiểu 2</option>
+                                                <option value="3">Mặt bằng</option>
+                                                <option value="0">Ẩn</option>
+                                            </select>
+                                        </div>
+                                    </div>
 
-        <div class="mt-3 pt-3 border-top">
-            <label class="form-label fw-semibold small">Hình ảnh Section</label>
-            <input type="file" name="new_sections[__INDEX__][images][]" class="form-control form-control-sm" accept="image/*" multiple>
+                                    <div class="section-media-box" data-locale-prefix="new_sections[__INDEX__]">
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <label class="form-label fw-semibold small mb-0">Hình ảnh Section</label>
+                                            <span class="badge bg-primary-subtle text-primary section-img-count-badge">0 ảnh</span>
+                                        </div>
+                                        <div class="d-flex flex-wrap gap-1 mb-1 section-locale-bar">
+                                            <button type="button" class="section-locale-pill active" data-locale="">Tất cả</button>
+                                            @foreach(supported_locales() as $locCode => $locMeta)
+                                                <button type="button" class="section-locale-pill" data-locale="{{ $locCode }}">{{ $locMeta['short'] }}</button>
+                                            @endforeach
+                                        </div>
+                                        <div class="text-muted mb-2 section-locale-hint" style="font-size: 11px;">
+                                            Ảnh tải lên mặc định áp dụng cho <strong>tất cả ngôn ngữ</strong>.
+                                        </div>
+                                        <input type="file" name="new_sections[__INDEX__][images][]" class="d-none section-media-input" accept="image/*" multiple>
+                                        <div class="media-dropzone section-media-dropzone text-center py-3 px-2 mb-2">
+                                            <div class="dropzone-icon mx-auto mb-1" style="width:34px;height:34px;font-size:17px;">
+                                                <i class="ri-upload-cloud-2-line"></i>
+                                            </div>
+                                            <div class="fw-medium small text-dark">Kéo thả nhiều ảnh vào đây hoặc <span class="text-primary text-decoration-underline">chọn tệp</span></div>
+                                            <div class="text-muted" style="font-size: 11px;">Chọn nhiều ảnh cùng lúc • Tự động nén ≤ 1MB</div>
+                                        </div>
+                                        <div class="section-pending-wrap d-none mb-2">
+                                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                                <span class="small fw-semibold text-success"><i class="ri-sparkling-line me-1"></i>Ảnh mới chờ lưu (<span class="section-pending-count">0</span>)</span>
+                                                <button type="button" class="btn btn-link btn-sm text-danger p-0 text-decoration-none section-clear-pending">Xóa tất cả</button>
+                                            </div>
+                                            <div class="row g-2 section-pending-grid"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-lg-8">
+                                @include('admin.partials.lang_tabs', [
+                                    'tabPrefix' => 'new_sec___INDEX__',
+                                    'namePrefix' => 'new_sections[__INDEX__][translations]',
+                                    'model' => null,
+                                    'fields' => [
+                                        ['name' => 'tab', 'label' => 'Tên Tab', 'type' => 'text', 'col' => 'col-md-3'],
+                                        ['name' => 'heading', 'label' => 'Tiêu đề mục', 'type' => 'text', 'col' => 'col-md-9'],
+                                        ['name' => 'content', 'label' => 'Nội dung', 'type' => 'textarea', 'class' => 'rich-editor-dynamic', 'rows' => 4],
+                                    ],
+                                ])
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light justify-content-between">
+                        <span class="text-muted small"><i class="ri-information-line me-1"></i>Bấm <strong>Lưu lại</strong> ở góc trên sau khi thêm để lưu vào hệ thống.</span>
+                        <button type="button" class="btn btn-primary btn-sm px-3" data-bs-dismiss="modal">
+                            <i class="ri-check-line me-1"></i>Xong & Đóng
+                        </button>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </template>
@@ -491,12 +945,77 @@
 @endsection
 
 @push('scripts')
+<script src="{{ asset('admin-assets/libs/jquery/jquery.js') }}"></script>
+<script src="{{ asset('admin-assets/libs/select2/select2.min.js') }}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
     const template = document.getElementById('new-section-template');
     const newContainer = document.getElementById('new-sections-container');
     let newSectionIndex = 0;
+
+    const sectionStatusMap = { '1': 'Kiểu 1', '2': 'Kiểu 2', '3': 'Mặt bằng', '0': 'Ẩn' };
+
+    function syncSectionRowSummary(sectionItem) {
+        if (!sectionItem) return;
+        const sttVal = sectionItem.querySelector('.section-input-stt')?.value ?? '0';
+        const statusVal = sectionItem.querySelector('.section-input-status')?.value ?? '1';
+        const tabInput = sectionItem.querySelector('input[name*="[translations][vi][tab]"]');
+        const headingInput = sectionItem.querySelector('input[name*="[translations][vi][heading]"]');
+
+        const rowStt = sectionItem.querySelector('.section-row-stt');
+        const rowTitle = sectionItem.querySelector('.section-row-title');
+        const rowHeading = sectionItem.querySelector('.section-row-heading');
+        const rowStatus = sectionItem.querySelector('.section-row-status');
+        const rowImgCount = sectionItem.querySelector('.section-row-img-count');
+        const modalTitle = sectionItem.querySelector('.modal-section-title-text');
+
+        if (rowStt) rowStt.textContent = sttVal;
+        if (tabInput && tabInput.value.trim() !== '') {
+            const secId = sectionItem.getAttribute('data-section-id');
+            if (rowTitle) {
+                rowTitle.innerHTML = secId
+                    ? `${tabInput.value.trim()} <span class="text-muted fw-normal small ms-1">#${secId}</span>`
+                    : tabInput.value.trim();
+            }
+            if (modalTitle) modalTitle.textContent = tabInput.value.trim();
+        }
+        if (rowHeading && headingInput) {
+            const h = headingInput.value.trim();
+            rowHeading.textContent = h;
+            rowHeading.classList.toggle('d-none', h === '');
+        }
+        if (rowStatus) {
+            rowStatus.textContent = sectionStatusMap[statusVal] || 'Kiểu 1';
+            rowStatus.className = `badge section-row-status ${statusVal === '0' ? 'bg-secondary-subtle text-secondary' : 'bg-info-subtle text-info'}`;
+        }
+        if (rowImgCount) {
+            const existing = sectionItem.querySelectorAll('.section-existing-grid .image-item').length;
+            const pending = sectionItem.querySelectorAll('.section-pending-grid > div').length;
+            rowImgCount.innerHTML = pending > 0
+                ? `<i class="ri-image-line me-1"></i>${existing} + ${pending}`
+                : `<i class="ri-image-line me-1"></i>${existing}`;
+        }
+    }
+
+    function openSectionModal(modalEl) {
+        if (!modalEl || typeof bootstrap === 'undefined') return;
+        modalEl.querySelectorAll('textarea.rich-editor, textarea.rich-editor-dynamic').forEach(el => {
+            if (!el.dataset.ckInit) {
+                el.dataset.ckInit = '1';
+                if (typeof window.initRichEditor === 'function') {
+                    window.initRichEditor(el);
+                }
+            }
+        });
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+
+    document.addEventListener('hidden.bs.modal', function (e) {
+        if (e.target.classList?.contains('section-modal')) {
+            syncSectionRowSummary(e.target.closest('.section-item'));
+        }
+    });
 
     document.querySelectorAll('.btn-add-section').forEach(btn => {
         btn.addEventListener('click', function () {
@@ -507,23 +1026,22 @@ document.addEventListener('DOMContentLoaded', function () {
             const node = wrapper.firstElementChild;
             newContainer.appendChild(node);
 
-            node.querySelectorAll('textarea.rich-editor-dynamic').forEach(el => {
-                if (typeof window.initRichEditor === 'function') {
-                    window.initRichEditor(el);
-                }
-            });
+            node.querySelectorAll('.section-media-box').forEach(box => initSectionMediaBox(box));
+            openSectionModal(node.querySelector('.section-modal'));
         });
     });
 
     document.addEventListener('click', async function (e) {
         const removeNewBtn = e.target.closest('.btn-remove-new-section');
         if (removeNewBtn) {
+            e.stopPropagation();
             removeNewBtn.closest('.section-item')?.remove();
             return;
         }
 
         const deleteSecBtn = e.target.closest('.btn-delete-section');
         if (deleteSecBtn) {
+            e.stopPropagation();
             if (!confirm('Bạn có chắc muốn xóa section này và toàn bộ ảnh của nó không?')) return;
             const url = deleteSecBtn.getAttribute('data-url');
             deleteSecBtn.disabled = true;
@@ -540,6 +1058,15 @@ document.addEventListener('DOMContentLoaded', function () {
             } catch (err) {
                 deleteSecBtn.disabled = false;
                 alert('Không thể xóa section. Vui lòng thử lại.');
+            }
+            return;
+        }
+
+        const rowTrigger = e.target.closest('.section-list-row');
+        if (rowTrigger) {
+            const targetSel = rowTrigger.getAttribute('data-modal-target');
+            if (targetSel) {
+                openSectionModal(document.querySelector(targetSel));
             }
             return;
         }
@@ -563,8 +1090,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (cardEl) {
                     cardEl.classList.add('is-removing');
                     setTimeout(() => {
+                        const secBox = itemEl.closest('.section-media-box');
                         itemEl.remove();
                         updateGalleryCountBadge();
+                        if (secBox && typeof secBox._updateCount === 'function') {
+                            secBox._updateCount();
+                        }
                     }, 240);
                 } else {
                     itemEl?.remove();
@@ -752,6 +1283,253 @@ document.addEventListener('DOMContentLoaded', function () {
         if (galleryInput) galleryInput.files = galleryDT.files;
         renderPendingGallery();
     });
+
+    // --- Section Media Dropzone & Multi-file Previews ---
+    const supportedLocalesList = @json(collect(supported_locales())->map(fn($m, $c) => ['code' => $c, 'short' => $m['short']])->values());
+
+    function initSectionMediaBox(box) {
+        if (!box || box.dataset.mediaInit === '1') return;
+        box.dataset.mediaInit = '1';
+
+        const input = box.querySelector('.section-media-input');
+        const zone = box.querySelector('.section-media-dropzone');
+        const pendingWrap = box.querySelector('.section-pending-wrap');
+        const pendingGrid = box.querySelector('.section-pending-grid');
+        const pendingCount = box.querySelector('.section-pending-count');
+        const clearBtn = box.querySelector('.section-clear-pending');
+        const countBadge = box.querySelector('.section-img-count-badge');
+        const localeHint = box.querySelector('.section-locale-hint');
+        const localePrefix = box.getAttribute('data-locale-prefix') || '';
+        const dt = new DataTransfer();
+        let pendingLocales = [];
+        let activeLocale = '';
+
+        function updateCount() {
+            if (!countBadge) return;
+            const existing = box.querySelectorAll('.section-existing-grid .image-item').length;
+            const pending = dt.files.length;
+            countBadge.textContent = pending > 0 ? `${existing} + ${pending} mới` : `${existing} ảnh`;
+        }
+        box._updateCount = updateCount;
+
+        function applyLocaleFilter() {
+            box.querySelectorAll('.section-existing-grid .image-item').forEach(item => {
+                const itemLoc = item.getAttribute('data-img-locale') || '';
+                const visible = activeLocale === '' || itemLoc === '' || itemLoc === activeLocale;
+                item.classList.toggle('d-none', !visible);
+            });
+        }
+
+        box.querySelectorAll('.section-locale-pill').forEach(pill => {
+            pill.addEventListener('click', () => {
+                activeLocale = pill.getAttribute('data-locale') || '';
+                box.querySelectorAll('.section-locale-pill').forEach(p => p.classList.toggle('active', p === pill));
+                if (localeHint) {
+                    localeHint.innerHTML = activeLocale === ''
+                        ? 'Ảnh tải lên mặc định áp dụng cho <strong>tất cả ngôn ngữ</strong>.'
+                        : `Đang lọc & tải ảnh riêng cho tiếng <strong>${activeLocale.toUpperCase()}</strong> (vẫn hiện ảnh dùng chung).`;
+                }
+                applyLocaleFilter();
+            });
+        });
+
+        box.querySelectorAll('.section-img-locale-select').forEach(sel => {
+            sel.addEventListener('change', () => {
+                const item = sel.closest('.image-item');
+                const badge = item?.querySelector('.section-img-locale-badge');
+                const val = sel.value;
+                item?.setAttribute('data-img-locale', val);
+                if (badge) {
+                    badge.textContent = val.toUpperCase();
+                    badge.classList.toggle('d-none', val === '');
+                }
+                applyLocaleFilter();
+            });
+        });
+
+        function buildLocaleOptions(selectedVal) {
+            let html = `<option value="" ${selectedVal === '' ? 'selected' : ''}>🌐 Tất cả ngôn ngữ</option>`;
+            supportedLocalesList.forEach(l => {
+                html += `<option value="${l.code}" ${selectedVal === l.code ? 'selected' : ''}>Riêng ${l.short}</option>`;
+            });
+            return html;
+        }
+
+        function renderPending() {
+            if (!pendingWrap || !pendingGrid) return;
+            pendingGrid.innerHTML = '';
+            const files = Array.from(dt.files);
+            if (files.length === 0) {
+                pendingWrap.classList.add('d-none');
+                updateCount();
+                return;
+            }
+            pendingWrap.classList.remove('d-none');
+            if (pendingCount) pendingCount.textContent = files.length;
+
+            files.forEach((file, idx) => {
+                const url = URL.createObjectURL(file);
+                const locVal = pendingLocales[idx] ?? '';
+                const col = document.createElement('div');
+                col.className = 'col-6';
+                col.innerHTML = `
+                    <div class="border rounded-3 p-2 bg-white h-100 d-flex flex-column gap-1 shadow-sm border-success-subtle">
+                        <div class="gallery-thumb-card border-success">
+                            <img src="${url}" alt="New" style="height:82px;">
+                            <span class="badge bg-success position-absolute top-0 start-0 m-1" style="font-size:9px;">Mới</span>
+                            <div class="gallery-thumb-overlay">
+                                <button type="button" class="gallery-action-btn btn-zoom btn-preview-lightbox" data-src="${url}" title="Xem lớn">
+                                    <i class="ri-zoom-in-line"></i>
+                                </button>
+                                <button type="button" class="gallery-action-btn btn-del btn-remove-sec-pending" data-idx="${idx}" title="Bỏ chọn">
+                                    <i class="ri-close-line"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <select name="${localePrefix}[new_image_locales][]" class="form-select form-select-sm section-pending-locale-select" data-idx="${idx}" style="font-size:11px;">
+                            ${buildLocaleOptions(locVal)}
+                        </select>
+                    </div>
+                `;
+                pendingGrid.appendChild(col);
+            });
+            updateCount();
+        }
+
+        pendingGrid?.addEventListener('change', (e) => {
+            const sel = e.target.closest('.section-pending-locale-select');
+            if (!sel) return;
+            const idx = Number(sel.getAttribute('data-idx'));
+            pendingLocales[idx] = sel.value;
+        });
+
+        function addFiles(fileList) {
+            Array.from(fileList || []).forEach(file => {
+                if (file.type.startsWith('image/')) {
+                    dt.items.add(file);
+                    pendingLocales.push(activeLocale);
+                }
+            });
+            if (input) input.files = dt.files;
+            renderPending();
+        }
+
+        if (zone && input) {
+            zone.addEventListener('click', () => input.click());
+            input.addEventListener('change', () => addFiles(input.files));
+
+            ['dragenter', 'dragover'].forEach(evt => {
+                zone.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    zone.classList.add('is-dragover');
+                });
+            });
+            ['dragleave', 'drop'].forEach(evt => {
+                zone.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    zone.classList.remove('is-dragover');
+                });
+            });
+            zone.addEventListener('drop', (e) => addFiles(e.dataTransfer?.files));
+        }
+
+        pendingGrid?.addEventListener('click', (e) => {
+            const btn = e.target.closest('.btn-remove-sec-pending');
+            if (!btn) return;
+            const removeIdx = Number(btn.getAttribute('data-idx'));
+            const nextDT = new DataTransfer();
+            const nextLocales = [];
+            Array.from(dt.files).forEach((f, i) => {
+                if (i !== removeIdx) {
+                    nextDT.items.add(f);
+                    nextLocales.push(pendingLocales[i] ?? '');
+                }
+            });
+            dt.items.clear();
+            Array.from(nextDT.files).forEach(f => dt.items.add(f));
+            pendingLocales = nextLocales;
+            if (input) input.files = dt.files;
+            renderPending();
+        });
+
+        clearBtn?.addEventListener('click', () => {
+            dt.items.clear();
+            pendingLocales = [];
+            if (input) input.files = dt.files;
+            renderPending();
+        });
+    }
+
+    document.querySelectorAll('.section-media-box').forEach(box => initSectionMediaBox(box));
+
+    // --- Post Main Language Tabs & Dynamic Wards ---
+    const mainLangTabs = document.getElementById('post-main-lang-tabs');
+    if (mainLangTabs) {
+        mainLangTabs.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-post-locale]');
+            if (!btn) return;
+            const locale = btn.getAttribute('data-post-locale');
+            mainLangTabs.querySelectorAll('button[data-post-locale]').forEach(b => b.classList.toggle('active', b === btn));
+            document.querySelectorAll('.post-main-pane').forEach(pane => {
+                pane.classList.toggle('d-none', pane.getAttribute('data-locale') !== locale);
+            });
+        });
+    }
+
+    const provinceSelect = document.getElementById('post-province-select');
+    const wardSelect = document.getElementById('post-ward-select');
+    const wardsUrlTemplate = @json(route('admin.provinces.wards', ['province' => '__PROVINCE__']));
+
+    if (provinceSelect && wardSelect) {
+        if (typeof window.jQuery !== 'undefined' && typeof jQuery.fn.select2 !== 'undefined') {
+            jQuery(provinceSelect).select2({
+                placeholder: '-- Chọn tỉnh thành --',
+                allowClear: true,
+                width: '100%',
+            });
+            jQuery(wardSelect).select2({
+                placeholder: '-- Chọn phường xã --',
+                allowClear: true,
+                width: '100%',
+            });
+        }
+
+        const handleProvinceChange = async () => {
+            const provId = provinceSelect.value;
+            wardSelect.innerHTML = '<option value="">-- Chọn phường xã --</option>';
+            if (typeof window.jQuery !== 'undefined' && typeof jQuery.fn.select2 !== 'undefined') {
+                jQuery(wardSelect).val('').trigger('change.select2');
+            }
+            if (!provId) return;
+
+            wardSelect.disabled = true;
+            try {
+                const url = wardsUrlTemplate.replace('__PROVINCE__', encodeURIComponent(provId));
+                const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                if (!res.ok) throw new Error('Failed');
+                const wards = await res.json();
+                wards.forEach(w => {
+                    const opt = document.createElement('option');
+                    opt.value = w.id;
+                    opt.textContent = (w.prefix ? w.prefix + ' ' : '') + w.name;
+                    wardSelect.appendChild(opt);
+                });
+            } catch (err) {
+                console.error(err);
+            } finally {
+                wardSelect.disabled = false;
+                if (typeof window.jQuery !== 'undefined' && typeof jQuery.fn.select2 !== 'undefined') {
+                    jQuery(wardSelect).trigger('change.select2');
+                }
+            }
+        };
+
+        if (typeof window.jQuery !== 'undefined') {
+            jQuery(provinceSelect).on('change', handleProvinceChange);
+        } else {
+            provinceSelect.addEventListener('change', handleProvinceChange);
+        }
+    }
 });
 </script>
 

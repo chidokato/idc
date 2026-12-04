@@ -134,10 +134,17 @@ class HomeController extends Controller
             })
             ->firstOrFail();
 
+        $currentLocale = app()->getLocale();
         $sections = Section::with(['translations', 'Images'])
             ->where('post_id', $post->id)
             ->orderBy('stt', 'asc')
-            ->get();
+            ->get()
+            ->each(function ($section) use ($currentLocale) {
+                $filtered = $section->Images->filter(function ($img) use ($currentLocale) {
+                    return empty($img->locale) || $img->locale === $currentLocale;
+                })->values();
+                $section->setRelation('Images', $filtered);
+            });
 
         $related_post = Post::with(['translations', 'Category.translations'])
             ->where('category_id', $post->category_id)
