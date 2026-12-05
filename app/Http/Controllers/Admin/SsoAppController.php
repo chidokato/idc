@@ -33,6 +33,7 @@ class SsoAppController extends Controller
                 'color' => trim((string) ($data['color'] ?? $app->color)),
                 'sort_order' => (int) ($data['sort_order'] ?? 0),
                 'is_active' => !empty($data['is_active']),
+                'is_direct_link' => !empty($data['is_direct_link']),
             ]);
         }
 
@@ -64,6 +65,7 @@ class SsoAppController extends Controller
             'color' => $validated['color'] ?: '#1a2c5e',
             'sort_order' => (int) (SsoApp::max('sort_order') + 1),
             'is_active' => true,
+            'is_direct_link' => $request->boolean('is_direct_link'),
         ]);
 
         return redirect()->route('admin.sso-apps.index')

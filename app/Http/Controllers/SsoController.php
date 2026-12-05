@@ -377,6 +377,10 @@ class SsoController extends Controller
             : SsoApp::findActiveByKey($appKey);
         abort_unless($appConfig, 404, 'Ứng dụng không tồn tại hoặc đang tạm khóa.');
 
+        if (!empty($appConfig['is_direct_link'])) {
+            return redirect()->away($appConfig['url']);
+        }
+
         // Keep internal CMS redirect on the current host/base path (local or server)
         if ($appKey === 'main') {
             $appConfig['url'] = rtrim(url('/'), '/');

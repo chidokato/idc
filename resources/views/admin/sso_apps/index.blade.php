@@ -52,6 +52,7 @@
                                 <th style="min-width: 260px;">Link URL gốc &amp; Callback</th>
                                 <th style="min-width: 220px;">Mô tả</th>
                                 <th style="width: 165px;">Icon &amp; Màu</th>
+                                <th style="width: 105px;" class="text-center">Chỉ xem web</th>
                                 <th style="width: 85px;" class="text-center">Hiển thị</th>
                                 <th style="width: 65px;" class="text-center">Xóa</th>
                             </tr>
@@ -81,6 +82,11 @@
                                         <div class="d-flex align-items-center gap-2">
                                             <input type="color" name="apps[{{ $app->id }}][color]" class="form-control form-control-color form-control-sm" value="{{ $app->color }}" title="Chọn màu">
                                             <small class="text-muted">{{ $app->color }}</small>
+                                        </div>
+                                    </td>
+                                    <td class="text-center">
+                                        <div class="form-check form-switch d-inline-block mb-0">
+                                            <input class="form-check-input" type="checkbox" name="apps[{{ $app->id }}][is_direct_link]" value="1" title="Chỉ mở link website trực tiếp, không qua SSO login" {{ $app->is_direct_link ? 'checked' : '' }}>
                                         </div>
                                     </td>
                                     <td class="text-center">
@@ -150,6 +156,14 @@
                 <div class="mb-3">
                     <label class="form-label small fw-semibold">Callback Path</label>
                     <input type="text" name="callback_path" class="form-control" value="/sso/callback">
+                </div>
+                <div class="mb-3">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="is_direct_link" value="1" id="addAppDirectLink">
+                        <label class="form-check-label small fw-semibold" for="addAppDirectLink">
+                            Chỉ xem website (mở thẳng URL gốc, không đăng nhập SSO)
+                        </label>
+                    </div>
                 </div>
                 <div class="mb-3">
                     <label class="form-label small fw-semibold">Mô tả</label>

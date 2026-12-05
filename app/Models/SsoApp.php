@@ -21,12 +21,29 @@ class SsoApp extends Model
         'color',
         'sort_order',
         'is_active',
+        'is_direct_link',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
+        'is_direct_link' => 'boolean',
         'sort_order' => 'integer',
     ];
+
+    private static function formatAppArray(self $row): array
+    {
+        return [
+            'key' => $row->app_key,
+            'name' => $row->name,
+            'short' => $row->short,
+            'description' => $row->description,
+            'url' => rtrim($row->url, '/'),
+            'callback_path' => $row->callback_path ?: '/sso/callback',
+            'icon' => $row->icon ?: 'fa-solid fa-cube',
+            'color' => $row->color ?: '#1a2c5e',
+            'is_direct_link' => (bool) ($row->is_direct_link ?? false),
+        ];
+    }
 
     public static function getActiveApps(): array
     {
@@ -35,16 +52,7 @@ class SsoApp extends Model
                 $rows = self::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get();
                 $result = [];
                 foreach ($rows as $row) {
-                    $result[$row->app_key] = [
-                        'key' => $row->app_key,
-                        'name' => $row->name,
-                        'short' => $row->short,
-                        'description' => $row->description,
-                        'url' => rtrim($row->url, '/'),
-                        'callback_path' => $row->callback_path ?: '/sso/callback',
-                        'icon' => $row->icon ?: 'fa-solid fa-cube',
-                        'color' => $row->color ?: '#1a2c5e',
-                    ];
+                    $result[$row->app_key] = self::formatAppArray($row);
                 }
                 return $result;
             }
@@ -74,16 +82,7 @@ class SsoApp extends Model
             if (Schema::hasTable('sso_apps')) {
                 $row = self::where('app_key', $key)->first();
                 if ($row) {
-                    return [
-                        'key' => $row->app_key,
-                        'name' => $row->name,
-                        'short' => $row->short,
-                        'description' => $row->description,
-                        'url' => rtrim($row->url, '/'),
-                        'callback_path' => $row->callback_path ?: '/sso/callback',
-                        'icon' => $row->icon ?: 'fa-solid fa-cube',
-                        'color' => $row->color ?: '#1a2c5e',
-                    ];
+                    return self::formatAppArray($row);
                 }
             }
         } catch (Throwable $e) {

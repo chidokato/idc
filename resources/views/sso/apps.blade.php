@@ -160,40 +160,6 @@
             color: #ffffff;
             transform: translateY(-1px);
         }
-        .section-heading {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 18px;
-        }
-        .section-heading-title {
-            font-size: 15px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.8px;
-            color: var(--idc-navy);
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .section-heading-title::before {
-            content: "";
-            width: 4px;
-            height: 18px;
-            border-radius: 4px;
-            background: var(--idc-gold);
-            display: inline-block;
-        }
-        .section-count-pill {
-            background: #ffffff;
-            border: 1px solid var(--idc-border);
-            color: var(--idc-navy);
-            font-size: 12.5px;
-            font-weight: 600;
-            padding: 4px 12px;
-            border-radius: 999px;
-            box-shadow: 0 2px 6px rgba(13, 24, 56, 0.04);
-        }
         .app-card {
             border: 1px solid var(--idc-border);
             border-radius: 16px;
@@ -393,11 +359,6 @@
         </div>
     </div>
 
-    <div class="section-heading">
-        <div class="section-heading-title">Ứng dụng được phân quyền</div>
-        <span class="section-count-pill">{{ count($apps) }} phần mềm</span>
-    </div>
-
     <div class="row g-4 apps-grid-row">
         @foreach($apps as $app)
             <div class="col-6 col-md-6 col-lg-4">
@@ -413,7 +374,7 @@
                             </div>
                         </div>
                         <p class="flex-grow-1 mb-4 app-desc">{{ $app['description'] }}</p>
-                        <a href="{{ route('sso.launch', ['app' => $app['key']]) }}" target="_blank" rel="noopener noreferrer" class="btn-launch mt-auto">
+                        <a href="{{ !empty($app['is_direct_link']) ? $app['url'] : route('sso.launch', ['app' => $app['key']]) }}" target="_blank" rel="noopener noreferrer" class="btn-launch mt-auto">
                             <span>Truy cập</span>
                             <i class="fa-solid fa-arrow-right"></i>
                         </a>

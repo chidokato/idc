@@ -73,7 +73,7 @@
                             $post->province_id ? $post->Province?->name : null,
                         ])->filter(fn($v) => filled($v))->implode(', ');
                     @endphp
-                    <div class="address"><i class="icon-location me-1"></i> {{ $fullAddress }} <a target="_blank" href="{{$post->maps ? $post->maps:''}}">{{ __('site.view_on_map') }}</a></div>
+                    <div class="address"><i class="icon-location me-1"></i> {{ $fullAddress }} @if(filled($post->maps)) <a target="_blank" href="{{ $post->maps }}">{{ __('site.view_on_map') }}</a> @endif</div>
                 </div>
                 <div class="right">
                     <div class="price"> <span style="font-size: 1.2rem;">{{ __('site.price') }}: </span>
