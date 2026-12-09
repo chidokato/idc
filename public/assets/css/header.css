@@ -323,6 +323,14 @@ header .navbar-brand img{ background:#fff; padding:3px 25px; border-radius:5px; 
 header .navbar-brand{ left:0; right:0; }
 
 .icon-header img{ height:30px; border-radius: 100%; }
+.icon-header img.header-sso-avatar{
+	width: 30px;
+	height: 30px;
+	object-fit: cover;
+	border-radius: 50%;
+	border: 1.5px solid rgba(255, 255, 255, 0.55);
+	display: block;
+}
 .navbar-nav .nav-item{ width:150px; display: flex; align-items: center; justify-content: space-evenly; }
 .navbar-nav .nav-item .icon-header{ display:flex; justify-content: space-evenly; width:100% }
 

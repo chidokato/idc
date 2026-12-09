@@ -38,126 +38,141 @@
         .hero-banner {
             position: relative;
             overflow: hidden;
-            background: linear-gradient(135deg, var(--idc-navy-dark) 0%, var(--idc-navy) 58%, var(--idc-navy-light) 100%);
-            border-radius: 18px;
-            padding: 28px 32px;
-            color: #ffffff;
-            margin-bottom: 32px;
-            border: 1px solid rgba(235, 208, 137, 0.28);
-            box-shadow: 0 16px 38px rgba(13, 24, 56, 0.18);
+            background: linear-gradient(135deg, #ffffff 0%, #f4f7fc 100%);
+            border-radius: 16px;
+            padding: 22px 28px;
+            color: var(--idc-text);
+            margin-bottom: 28px;
+            border: 1px solid var(--idc-border);
+            box-shadow: 0 8px 24px rgba(15, 29, 69, 0.05);
         }
         .hero-banner::before {
             content: "";
             position: absolute;
-            top: -60px;
-            right: -60px;
-            width: 240px;
-            height: 240px;
+            top: -70px;
+            right: -70px;
+            width: 220px;
+            height: 220px;
             border-radius: 50%;
-            background: radial-gradient(circle, rgba(197, 155, 56, 0.22) 0%, transparent 70%);
+            background: radial-gradient(circle, rgba(26, 44, 94, 0.05) 0%, transparent 70%);
             pointer-events: none;
         }
         .hero-banner::after {
             content: "";
             position: absolute;
-            bottom: 0;
+            top: 0;
             left: 0;
             right: 0;
             height: 3px;
-            background: linear-gradient(90deg, var(--idc-gold), var(--idc-gold-light), transparent);
+            background: linear-gradient(90deg, var(--idc-navy), var(--idc-gold), transparent);
+            opacity: 0.85;
         }
         .hero-avatar {
-            width: 56px;
-            height: 56px;
-            border-radius: 14px;
-            background: linear-gradient(135deg, rgba(197, 155, 56, 0.28), rgba(197, 155, 56, 0.12));
-            border: 1.5px solid rgba(235, 208, 137, 0.6);
-            color: var(--idc-gold-light);
+            width: 108px;
+            height: 108px;
+            border-radius: 20px;
+            background: #eef2f9;
+            border: 2px solid #ffffff;
+            color: var(--idc-navy);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 22px;
+            font-size: 34px;
             font-weight: 700;
             flex-shrink: 0;
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+            overflow: hidden;
+            box-shadow: 0 4px 14px rgba(15, 29, 69, 0.09);
+        }
+        .hero-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
         }
         .hero-eyebrow {
-            font-size: 12px;
+            font-size: 11.5px;
             text-transform: uppercase;
             font-weight: 700;
-            letter-spacing: 1.1px;
-            color: var(--idc-gold-light);
+            letter-spacing: 0.9px;
+            color: var(--idc-muted);
             display: flex;
             flex-wrap: wrap;
             align-items: center;
             gap: 8px;
         }
         .emp-badge {
-            background: rgba(197, 155, 56, 0.22);
-            border: 1px solid rgba(235, 208, 137, 0.55);
-            color: #fff5d6;
+            background: #fef8e7;
+            border: 1px solid #ecd496;
+            color: #855e10;
             padding: 2px 10px;
             border-radius: 999px;
-            font-size: 11.5px;
+            font-size: 11px;
             font-weight: 600;
             letter-spacing: 0.3px;
+            text-transform: none;
         }
         .hero-title {
-            font-size: 24px;
+            font-size: 22px;
             font-weight: 700;
-            color: #ffffff;
-            margin: 6px 0 10px;
+            color: var(--idc-navy);
+            margin: 5px 0 10px;
             letter-spacing: -0.2px;
+            line-height: 1.25;
         }
         .hero-meta-list {
             display: flex;
             flex-wrap: wrap;
-            gap: 8px 14px;
+            gap: 8px 10px;
             font-size: 13px;
-            color: rgba(255, 255, 255, 0.88);
+            color: #475569;
         }
         .hero-meta-item {
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
             padding: 4px 11px;
             border-radius: 8px;
         }
+        .hero-meta-item strong {
+            color: var(--idc-text);
+            font-weight: 600;
+        }
         .hero-meta-item i {
-            color: var(--idc-gold-light);
+            color: #64748b;
             font-size: 12px;
         }
         .btn-hero-admin {
-            background: linear-gradient(135deg, #d4ab46, #b88c28);
-            color: #0d1838;
-            border: none;
-            font-weight: 700;
-            padding: 8px 16px;
+            background: #fef8e7;
+            color: #7c580b;
+            border: 1px solid #e8ce89;
+            font-weight: 600;
+            padding: 8px 15px;
             border-radius: 10px;
-            box-shadow: 0 4px 14px rgba(197, 155, 56, 0.35);
+            box-shadow: 0 2px 6px rgba(197, 155, 56, 0.12);
             transition: all .18s ease;
         }
         .btn-hero-admin:hover {
-            background: linear-gradient(135deg, #e0b956, #c59b38);
-            color: #0d1838;
+            background: #fcefcc;
+            border-color: #d9b65c;
+            color: #634507;
             transform: translateY(-1px);
-            box-shadow: 0 6px 18px rgba(197, 155, 56, 0.45);
         }
         .btn-hero-logout {
-            background: rgba(220, 38, 38, 0.9);
-            color: #ffffff;
-            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
             font-weight: 600;
-            padding: 8px 16px;
+            padding: 8px 15px;
             border-radius: 10px;
-            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.28);
+            box-shadow: 0 2px 6px rgba(185, 28, 28, 0.08);
             transition: all .18s ease;
         }
         .btn-hero-logout:hover {
-            background: #b91c1c;
-            color: #ffffff;
+            background: #fee2e2;
+            border-color: #fca5a5;
+            color: #991b1b;
             transform: translateY(-1px);
         }
         .app-card {
@@ -248,64 +263,132 @@
             transform: translateX(4px);
             color: var(--idc-gold-light);
         }
+        .hero-user-box {
+            display: flex;
+            align-items: center;
+            gap: 22px;
+        }
+        .hero-user-text {
+            min-width: 0;
+        }
         @media (max-width: 575.98px) {
             .container.py-4 {
                 padding-top: 14px !important;
-                padding-bottom: 20px !important;
+                padding-bottom: 24px !important;
             }
             .hero-banner {
-                padding: 18px 16px;
-                margin-bottom: 18px;
+                padding: 16px;
+                margin-bottom: 16px;
                 border-radius: 14px;
+                gap: 12px !important;
+            }
+            .hero-user-box {
+                display: grid;
+                grid-template-columns: 64px 1fr;
+                column-gap: 14px;
+                row-gap: 2px;
+                width: 100%;
+                align-items: center;
+            }
+            .hero-user-text {
+                display: contents;
             }
             .hero-avatar {
-                display: none;
+                grid-column: 1;
+                grid-row: 1 / span 2;
+                width: 64px;
+                height: 64px;
+                font-size: 22px;
+                border-radius: 16px;
+            }
+            .hero-eyebrow {
+                grid-column: 2;
+                grid-row: 1;
+                font-size: 10px;
+                letter-spacing: 0.5px;
+                gap: 6px;
+            }
+            .emp-badge {
+                font-size: 10.5px;
+                padding: 1px 8px;
             }
             .hero-title {
-                font-size: 19px;
-                margin: 4px 0 8px;
+                grid-column: 2;
+                grid-row: 2;
+                font-size: 18px;
+                margin: 2px 0 0;
             }
             .hero-meta-list {
+                grid-column: 1 / -1;
+                grid-row: 3;
+                margin-top: 10px;
+                padding-top: 12px;
+                border-top: 1px solid #e6ecf5;
                 gap: 6px;
                 font-size: 12px;
             }
             .hero-meta-item {
-                padding: 3px 8px;
+                padding: 5px 10px;
+                border-radius: 8px;
+            }
+            .hero-actions {
+                width: 100%;
+                gap: 8px !important;
+            }
+            .hero-actions .btn {
+                flex: 1 1 0;
+                padding: 9px 10px;
+                font-size: 13px;
+                text-align: center;
             }
             .apps-grid-row {
-                --bs-gutter-x: 10px;
-                --bs-gutter-y: 10px;
+                --bs-gutter-x: 12px;
+                --bs-gutter-y: 12px;
             }
             .app-card {
-                border-radius: 12px;
+                border-radius: 14px;
+            }
+            .app-card::before {
+                height: 3px;
             }
             .app-card .card-body {
+                flex-direction: row !important;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
                 padding: 14px !important;
             }
             .app-card-head {
-                flex-direction: column;
-                align-items: flex-start !important;
-                margin-bottom: 12px !important;
+                flex-direction: row;
+                align-items: center !important;
+                margin-bottom: 0 !important;
+                flex: 1;
+                min-width: 0;
+                gap: 12px;
             }
             .app-icon {
-                width: 42px;
-                height: 42px;
-                font-size: 17px;
-                border-radius: 10px;
+                width: 46px;
+                height: 46px;
+                font-size: 19px;
+                border-radius: 12px;
                 margin-right: 0 !important;
-                margin-bottom: 10px;
+                margin-bottom: 0;
             }
             .app-title {
-                font-size: 14.5px;
+                font-size: 15px;
                 line-height: 1.25;
+                margin-bottom: 3px;
             }
             .app-desc {
                 display: none;
             }
             .btn-launch {
-                padding: 8px 10px;
-                font-size: 13px;
-                border-radius: 8px;
+                margin-top: 0 !important;
+                padding: 8px 13px;
+                font-size: 12.5px;
+                border-radius: 9px;
+                white-space: nowrap;
+                flex-shrink: 0;
             }
         }
     </style>
@@ -317,16 +400,29 @@
     @php
         $displayName = $hccEmployee->name ?? $profile->name ?? 'Nhân viên';
         $nameInitial = mb_strtoupper(mb_substr(trim($displayName), 0, 1, 'UTF-8'), 'UTF-8');
+        $avatarPair = app(\App\Services\SsoAuthService::class)->resolveAvatarPair($hccUser ?? null, $hccEmployee ?? null, $localUser ?? null);
+        $avatarUrl = $avatarPair['primary'];
+        $fallbackAvatarUrl = $avatarPair['fallback'];
     @endphp
     <div class="hero-banner d-flex flex-wrap justify-content-between align-items-center gap-3">
-        <div class="d-flex align-items-start align-items-md-center gap-3">
-            <div class="hero-avatar">{{ $nameInitial }}</div>
-            <div>
+        <div class="hero-user-box">
+            <div class="hero-avatar">
+                @if($avatarUrl)
+                    <img src="{{ $avatarUrl }}"
+                         alt="{{ $displayName }}"
+                         @if($fallbackAvatarUrl) data-fallback="{{ $fallbackAvatarUrl }}" @endif
+                         onerror="if(this.dataset.fallback){const fb=this.dataset.fallback;this.dataset.fallback='';this.src=fb;return;}this.classList.add('d-none');this.nextElementSibling.classList.remove('d-none');">
+                    <span class="d-none">{{ $nameInitial }}</span>
+                @else
+                    <span>{{ $nameInitial }}</span>
+                @endif
+            </div>
+            <div class="hero-user-text">
                 <div class="hero-eyebrow">
-                    <span>Hệ sinh thái Indochine Real Estate &bull; {{ $displayName }}</span>
+                    <span>Hệ sinh thái Indochine Real Estate</span>
                     <span class="emp-badge">Mã NV: {{ $profile->employee_code }}</span>
                 </div>
-                <h3 class="hero-title">Chọn phần mềm làm việc</h3>
+                <h1 class="hero-title">{{ $displayName }}</h1>
                 <div class="hero-meta-list">
                     <span class="hero-meta-item">
                         <i class="fa-solid fa-envelope"></i>
@@ -345,7 +441,7 @@
                 </div>
             </div>
         </div>
-        <div class="d-flex flex-wrap gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2 hero-actions">
             @if(!empty($isAdmin))
                 <a href="{{ Auth::check() && (int) Auth::user()->permission === 1 ? route('admin.dashboard') : route('sso.launch', ['app' => 'main']) }}"
                    target="_blank" rel="noopener noreferrer"
@@ -361,7 +457,7 @@
 
     <div class="row g-4 apps-grid-row">
         @foreach($apps as $app)
-            <div class="col-6 col-md-6 col-lg-4">
+            <div class="col-12 col-md-6 col-lg-4">
                 <div class="card app-card" style="--app-accent: {{ $app['color'] }};">
                     <div class="card-body d-flex flex-column p-4">
                         <div class="d-flex align-items-center mb-3 app-card-head">

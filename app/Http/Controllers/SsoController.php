@@ -248,7 +248,7 @@ class SsoController extends Controller
         $isAdmin = $localUser && $localUser->status === 'active' && (int) $localUser->permission === 1;
 
         $apps = SsoApp::getActiveApps();
-        return view('sso.apps', compact('profile', 'apps', 'hccEmployee', 'hccUser', 'isAdmin'));
+        return view('sso.apps', compact('profile', 'apps', 'hccEmployee', 'hccUser', 'localUser', 'isAdmin'));
     }
 
     public function launch(Request $request, string $app)

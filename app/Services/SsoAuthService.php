@@ -682,4 +682,68 @@ class SsoAuthService
         }
         return $data;
     }
+
+    public function resolveAvatarUrl(?string $raw): ?string
+    {
+        if (empty($raw)) {
+            return null;
+        }
+        $trimmed = trim($raw);
+        if (Str::startsWith($trimmed, ['http://', 'https://', 'data:', '//'])) {
+            return $trimmed;
+        }
+        $rel = ltrim($trimmed, '/');
+        if (file_exists(public_path($rel))) {
+            return asset($rel);
+        }
+        $siblingIziFile = base_path('../izi/public/' . $rel);
+        if (is_file($siblingIziFile) && is_readable($siblingIziFile)) {
+            $mime = @mime_content_type($siblingIziFile) ?: 'image/jpeg';
+            $data = @file_get_contents($siblingIziFile);
+            if ($data !== false) {
+                return 'data:' . $mime . ';base64,' . base64_encode($data);
+            }
+        }
+        $hccBaseUrl = rtrim((string) config('sso.apps.izi.url', 'https://hcc.indochinerealestate.vn'), '/');
+        return $hccBaseUrl . '/' . $rel;
+    }
+
+    public function resolveAvatarPair(?object $hccUser = null, ?object $hccEmployee = null, ?object $localUser = null): array
+    {
+        $hccUrl = $this->resolveAvatarUrl($hccUser->avatar ?? ($hccEmployee->avatar ?? null));
+        $authAvatar = \Illuminate\Support\Facades\Auth::check() ? \Illuminate\Support\Facades\Auth::user()->avatar : null;
+        $localUrl = $this->resolveAvatarUrl($localUser->avatar ?? $authAvatar);
+        $primary = $hccUrl ?: $localUrl;
+        $fallback = ($hccUrl && $localUrl && $hccUrl !== $localUrl) ? $localUrl : null;
+
+        return [
+            'primary' => $primary,
+            'fallback' => $fallback,
+        ];
+    }
+
+    public function getHeaderAvatar(?object $hccUser = null, ?object $hccEmployee = null, ?object $localUser = null): array
+    {
+        try {
+            if ($hccUser === null && $localUser === null) {
+                $empCode = session('sso_employee_code');
+                if (!$empCode && request()->hasCookie('sso_remember')) {
+                    $tokenData = $this->verifyRememberToken(request()->cookie('sso_remember'));
+                    $empCode = $tokenData['employee_code'] ?? null;
+                }
+                if ($empCode) {
+                    $localUser = \App\Models\User::where('employee_code', $empCode)->first();
+                    $hccEmployee = $this->resolveHccEmployee($empCode, null, null);
+                    if ($hccEmployee) {
+                        $hccUser = $this->getHccConnection()->table('users')
+                            ->where('employee_id', $hccEmployee->id)
+                            ->first();
+                    }
+                }
+            }
+            return $this->resolveAvatarPair($hccUser, $hccEmployee, $localUser);
+        } catch (Throwable $e) {
+            return ['primary' => null, 'fallback' => null];
+        }
+    }
 }

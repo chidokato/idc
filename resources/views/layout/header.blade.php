@@ -54,11 +54,19 @@
                             $curLoc = current_locale();
                             $locales = supported_locales();
                             $ssoLoggedIn = session()->has('sso_employee_code') || request()->hasCookie('sso_remember') || Auth::check();
+                            $headerAvatar = $ssoLoggedIn
+                                ? app(\App\Services\SsoAuthService::class)->getHeaderAvatar($hccUser ?? null, $hccEmployee ?? null, $localUser ?? null)
+                                : ['primary' => null, 'fallback' => null];
                         @endphp
                         @if($ssoLoggedIn)
                         <a href="{{ route('sso.apps') }}" title="Chọn phần mềm làm việc">
-                            @if(Auth::check() && Auth::user()->avatar)
-                                <img src="{{ Auth::user()->avatar }}" alt="user">
+                            @if(!empty($headerAvatar['primary']))
+                                <img src="{{ $headerAvatar['primary'] }}"
+                                     alt="user"
+                                     class="header-sso-avatar"
+                                     @if(!empty($headerAvatar['fallback'])) data-fallback="{{ $headerAvatar['fallback'] }}" @endif
+                                     onerror="if(this.dataset.fallback){const fb=this.dataset.fallback;this.dataset.fallback='';this.src=fb;return;}this.classList.add('d-none');this.nextElementSibling.classList.remove('d-none');">
+                                <span class="cms-avatar-badge d-none">SSO</span>
                             @else
                                 <span class="cms-avatar-badge">SSO</span>
                             @endif
