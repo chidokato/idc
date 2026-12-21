@@ -397,6 +397,19 @@
 @include('layout.header')
 
 <div class="container sso-portal-wrap py-4 py-md-5">
+    @if(session('login_guide_notice'))
+        <div class="alert alert-success alert-dismissible fade show shadow-sm mb-4" role="alert" style="border-radius: 14px; border-left: 5px solid #16a34a; background: #f0fdf4; color: #14532d;">
+            <div class="d-flex align-items-start gap-2">
+                <i class="fa-solid fa-circle-check mt-1" style="color: #16a34a; font-size: 18px;"></i>
+                <div style="font-size: 14px; line-height: 1.55;">
+                    <strong>Hoàn tất cập nhật thông tin đăng nhập!</strong><br>
+                    {{ session('login_guide_notice') }}
+                </div>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
+
     @php
         $displayName = $hccEmployee->name ?? $profile->name ?? 'Nhân viên';
         $nameInitial = mb_strtoupper(mb_substr(trim($displayName), 0, 1, 'UTF-8'), 'UTF-8');
@@ -449,6 +462,9 @@
                     <i class="fa-solid fa-gauge-high me-1"></i> Trang quản trị
                 </a>
             @endif
+            <a href="{{ route('sso.profile') }}" class="btn btn-sm btn-outline-secondary" style="border-radius: 10px; font-weight: 600; padding: 8px 14px;">
+                <i class="fa-solid fa-user-pen me-1"></i> Thông tin &amp; Đổi MK
+            </a>
             <a href="{{ route('sso.logout') }}" class="btn btn-sm btn-hero-logout">
                 <i class="fa-solid fa-power-off me-1"></i> Đăng xuất
             </a>
@@ -484,7 +500,21 @@
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    @if(session('success'))
+    @if(session('login_guide_notice'))
+        Swal.fire({
+            icon: 'success',
+            title: 'Cập nhật thành công!',
+            html: `<div style="text-align:left; font-size:14.5px; line-height:1.6;">
+                <p class="mb-2">Thông tin đăng nhập và mật khẩu mới của bạn đã được lưu.</p>
+                <div style="background:#f8fafc; border:1px solid #cbd5e1; border-left:4px solid #1a2c5e; border-radius:8px; padding:10px 12px;">
+                    <strong>Lưu ý cho các lần đăng nhập sau:</strong><br>
+                    Bạn có thể sử dụng <strong>1 trong 3 thông tin: Mã nhân viên, Email hoặc Số điện thoại</strong> kết hợp với <strong>mật khẩu vừa đổi</strong> để đăng nhập vào hệ thống.
+                </div>
+            </div>`,
+            confirmButtonColor: '#1a2c5e',
+            confirmButtonText: 'Đã hiểu & Chọn phần mềm'
+        });
+    @elseif(session('success'))
         Swal.fire({
             icon: 'success',
             title: 'Thành công',

@@ -13,8 +13,16 @@ use Throwable;
 
 class SsoAuthService
 {
+    public const DEFAULT_FIRST_PASSWORD = 'Idc@123';
+
+    private ?ConnectionInterface $hccConnection = null;
+
     public function getHccConnection(): ConnectionInterface
     {
+        if ($this->hccConnection !== null) {
+            return $this->hccConnection;
+        }
+
         try {
             $tbl = SsoSharedTable::whereIn('system_key', ['izi_employees', 'izi_users'])
                 ->where('is_active', true)
@@ -22,21 +30,78 @@ class SsoAuthService
             if ($tbl) {
                 $conn = $tbl->getDbConnection();
                 $conn->getPdo();
-                return $conn;
+                return $this->hccConnection = $conn;
             }
+        } catch (Throwable $e) {
+        }
 
+        try {
             $cfg = SharedDbConfig::where('code', 'hcc_izi')
                 ->where('is_active', true)
                 ->first();
             if ($cfg) {
                 $conn = $cfg->connectSharedDb();
                 $conn->getPdo();
-                return $conn;
+                return $this->hccConnection = $conn;
             }
         } catch (Throwable $e) {
         }
 
-        return DB::connection('izi');
+        return $this->hccConnection = DB::connection('izi');
+    }
+
+    public function isDefaultPassword(?string $hashedPassword): bool
+    {
+        if (empty($hashedPassword)) {
+            return true;
+        }
+
+        return Hash::check(self::DEFAULT_FIRST_PASSWORD, $hashedPassword)
+            || Hash::check('idc@123', $hashedPassword);
+    }
+
+    public function isPlainDefaultPassword(string $plainPassword): bool
+    {
+        return mb_strtolower(trim($plainPassword)) === 'idc@123';
+    }
+
+    public function isPlaceholderEmail(?string $email): bool
+    {
+        $lower = mb_strtolower(trim((string) $email));
+        if ($lower === '') {
+            return true;
+        }
+
+        return Str::endsWith($lower, ['@hcc.local', '@sso.local']);
+    }
+
+    public function employeeRequiresSetup(string $employeeCode): bool
+    {
+        $code = trim($employeeCode);
+        if ($code === '') {
+            return false;
+        }
+
+        try {
+            $db = $this->getHccConnection();
+            $emp = $db->table('employees')
+                ->whereRaw('LOWER(TRIM(employee_code)) = ?', [mb_strtolower($code)])
+                ->whereNull('deleted_at')
+                ->first();
+
+            if (!$emp) {
+                return false;
+            }
+
+            $user = $db->table('users')->where('employee_id', $emp->id)->first();
+            if (!$user) {
+                return true;
+            }
+
+            return $this->isDefaultPassword($user->password ?? null);
+        } catch (Throwable $e) {
+            return (bool) session('sso_force_setup', false);
+        }
     }
 
     private function getSystemConnection(string $systemKey, string $fallbackConnection): ConnectionInterface
@@ -81,37 +146,67 @@ class SsoAuthService
             ];
         }
 
-        $hccEmployee = $this->resolveHccEmployee(null, $lowerEmail, null);
+        try {
+            $hccConn = $this->getHccConnection();
+            $hccConn->getPdo();
+        } catch (Throwable $e) {
+            return [
+                'ok' => false,
+                'error' => 'Không thể kết nối tới hệ thống dữ liệu nhân sự HCC. Vui lòng thử lại sau.',
+            ];
+        }
+
+        $lookup = $this->findHccEmployeeAndUserByIdentifier($lowerEmail);
+        $hccEmployee = $lookup['employee'];
+        $hccUser = $lookup['user'];
 
         if (!$hccEmployee) {
             return [
                 'ok' => false,
-                'error' => "Email Google ({$googleEmail}) chưa được liên kết với tài khoản / Mã nhân viên nào trên hệ thống HCC.",
+                'error' => "Người dùng không tồn tại trong hệ thống (Email Google {$googleEmail} chưa có trong danh sách nhân viên HCC).",
             ];
         }
 
-        if (in_array($hccEmployee->status, ['resigned', 'inactive'], true)) {
+        if (!empty($hccEmployee->deleted_at)) {
             return [
                 'ok' => false,
-                'error' => 'Nhân sự này hiện không còn hoạt động trên hệ thống HCC.',
+                'error' => "Hồ sơ nhân viên {$hccEmployee->name} (Mã NV: {$hccEmployee->employee_code}) đã bị xóa hoặc tạm ẩn trên hệ thống HCC. Vui lòng liên hệ bộ phận Nhân sự hoặc Quản trị viên.",
             ];
         }
 
-        $hccUser = $this->getHccConnection()->table('users')
-            ->where('employee_id', $hccEmployee->id)
-            ->first();
-
-        if ($hccUser && isset($hccUser->is_active) && !$hccUser->is_active) {
+        if (($hccEmployee->status ?? '') === 'resigned') {
             return [
                 'ok' => false,
-                'error' => 'Tài khoản HCC của bạn đang bị khóa. Vui lòng liên hệ quản trị viên.',
+                'error' => "Nhân viên {$hccEmployee->name} (Mã NV: {$hccEmployee->employee_code}) đã nghỉ việc trên hệ thống HCC nên không thể đăng nhập.",
             ];
         }
 
-        $profile = $this->getOrCreateSsoProfile($hccEmployee, $hccUser);
+        if ($hccUser && isset($hccUser->is_active) && !(bool) $hccUser->is_active) {
+            return [
+                'ok' => false,
+                'error' => "Tài khoản của bạn ({$hccEmployee->employee_code} - {$hccEmployee->name}) hiện đang bị khóa trên hệ thống HCC. Vui lòng liên hệ Quản trị viên để được hỗ trợ.",
+            ];
+        }
+
+        $isNewAccount = false;
+        if (!$hccUser) {
+            $hccUser = $this->createInitialHccUser($hccEmployee);
+            $isNewAccount = true;
+        } elseif (empty($hccUser->employee_id)) {
+            $hccConn->table('users')->where('id', $hccUser->id)->update([
+                'employee_id' => $hccEmployee->id,
+                'updated_at' => now(),
+            ]);
+            $hccUser->employee_id = $hccEmployee->id;
+        }
+
+        $requiresSetup = $isNewAccount || $this->isDefaultPassword($hccUser->password ?? null);
+        $profile = $this->getOrCreateSsoProfile($hccEmployee, $hccUser, $requiresSetup);
 
         return [
             'ok' => true,
+            'requires_setup' => $requiresSetup,
+            'is_new_account' => $isNewAccount,
             'profile' => $profile,
             'hcc_employee' => $hccEmployee,
             'hcc_user' => $hccUser,
@@ -120,66 +215,409 @@ class SsoAuthService
     }
 
     /**
-     * Attempt login strictly using HCC account (izi.users + izi.employees).
+     * Attempt login strictly using HCC (izi.employees + izi.users):
+     * - If not in izi.employees -> inform user does not exist in system.
+     * - If soft-deleted / resigned / locked -> inform exact reason clearly.
+     * - If in izi.employees bit not yet in izi.users -> verify employee_code + Idc@123, create izi.users account, and require first-time setup & password change.
+     * - If in izi.users -> allow login via employee_code, email, or phone; if still on default password, require password change.
      *
-     * @return array{ok: bool, error?: string, profile?: object, hcc_employee?: object, hcc_user?: object|null, matched_source?: string}
+     * @return array{ok: bool, error?: string, requires_setup?: bool, is_new_account?: bool, profile?: object, hcc_employee?: object, hcc_user?: object|null, matched_source?: string}
      */
     public function attemptHccLogin(string $identifier, string $password): array
     {
         $identifier = trim($identifier);
-        $normalizedPhone = $this->normalizePhone($identifier);
-        $lowerIdentifier = mb_strtolower($identifier);
-
-        $matched = $this->findAndVerifyIzi($identifier, $lowerIdentifier, $normalizedPhone, $password, null);
-
-        if (!$matched) {
+        if ($identifier === '') {
             return [
                 'ok' => false,
-                'error' => 'Tài khoản hoặc mật khẩu HCC không chính xác.',
+                'error' => 'Vui lòng nhập Mã nhân viên, Email hoặc Số điện thoại.',
             ];
         }
 
-        // Resolve canonical HCC Employee (izi.employees)
-        $hccEmployee = $this->resolveHccEmployee(
-            $matched['employee_code'] ?? null,
-            $matched['email'] ?? null,
-            $matched['phone'] ?? null
-        );
+        try {
+            $hccConn = $this->getHccConnection();
+            $hccConn->getPdo();
+        } catch (Throwable $e) {
+            return [
+                'ok' => false,
+                'error' => 'Không thể kết nối tới hệ thống dữ liệu nhân sự HCC. Vui lòng thử lại sau hoặc liên hệ bộ phận Kỹ thuật.',
+            ];
+        }
 
+        $lookup = $this->findHccEmployeeAndUserByIdentifier($identifier);
+        $hccEmployee = $lookup['employee'];
+        $hccUser = $lookup['user'];
+        $matchedBy = $lookup['matched_by'];
+
+        // 1. Not in HCC employees table
         if (!$hccEmployee) {
             return [
                 'ok' => false,
-                'error' => 'Tài khoản của bạn chưa có Mã nhân viên trên hệ thống HCC. Vui lòng liên hệ nhân sự để cập nhật mã NV trước khi đăng nhập.',
+                'error' => 'Người dùng không tồn tại trong hệ thống (chưa có hồ sơ trong bảng nhân viên HCC). Vui lòng kiểm tra lại thông tin hoặc liên hệ bộ phận Nhân sự.',
             ];
         }
 
-        if (in_array($hccEmployee->status, ['resigned', 'inactive'], true)) {
+        // 2. Check HCC employee status (soft-deleted or resigned)
+        if (!empty($hccEmployee->deleted_at)) {
             return [
                 'ok' => false,
-                'error' => 'Nhân sự này hiện không còn hoạt động trên hệ thống HCC.',
+                'error' => "Hồ sơ nhân viên {$hccEmployee->name} (Mã NV: {$hccEmployee->employee_code}) đã bị xóa hoặc tạm ẩn trên hệ thống HCC. Vui lòng liên hệ bộ phận Nhân sự hoặc Quản trị viên.",
             ];
         }
 
-        $hccUser = $this->getHccConnection()->table('users')
-            ->where('employee_id', $hccEmployee->id)
-            ->first();
-
-        if ($hccUser && isset($hccUser->is_active) && !$hccUser->is_active) {
+        if (($hccEmployee->status ?? '') === 'resigned') {
             return [
                 'ok' => false,
-                'error' => 'Tài khoản HCC của bạn đang bị khóa. Vui lòng liên hệ quản trị viên.',
+                'error' => "Nhân viên {$hccEmployee->name} (Mã NV: {$hccEmployee->employee_code}) đang ở trạng thái Đã nghỉ việc trên hệ thống HCC nên không thể đăng nhập.",
             ];
         }
 
-        $profile = $this->getOrCreateSsoProfile($hccEmployee, $hccUser);
+        // 3. Employee exists in HCC employees bit has NO account in HCC users table yet (First-time login)
+        if (!$hccUser) {
+            $empCodeClean = trim((string) $hccEmployee->employee_code);
+            if ($matchedBy !== 'employee_code' || mb_strtolower($identifier) !== mb_strtolower($empCodeClean)) {
+                return [
+                    'ok' => false,
+                    'error' => "Nhân viên {$hccEmployee->name} (Mã NV: {$empCodeClean}) chưa kích hoạt tài khoản đăng nhập lần đầu. Vui lòng sử dụng Mã nhân viên ({$empCodeClean}) và mật khẩu mặc định Idc@123 để đăng nhập lần đầu.",
+                ];
+            }
+
+            if ($password !== self::DEFAULT_FIRST_PASSWORD) {
+                return [
+                    'ok' => false,
+                    'error' => 'Mật khẩu không chính xác. Đối với lần đăng nhập đầu tiên, vui lòng nhập Mã nhân viên và mật khẩu mặc định: Idc@123.',
+                ];
+            }
+
+            $hccUser = $this->createInitialHccUser($hccEmployee);
+            $profile = $this->getOrCreateSsoProfile($hccEmployee, $hccUser, true);
+
+            return [
+                'ok' => true,
+                'requires_setup' => true,
+                'is_new_account' => true,
+                'profile' => $profile,
+                'hcc_employee' => $hccEmployee,
+                'hcc_user' => $hccUser,
+                'matched_source' => 'hcc_first_time',
+            ];
+        }
+
+        // 4. Account exists in HCC users -> check lock status clearly first
+        if (isset($hccUser->is_active) && !(bool) $hccUser->is_active) {
+            return [
+                'ok' => false,
+                'error' => "Tài khoản của bạn ({$hccEmployee->employee_code} - {$hccEmployee->name}) hiện đang bị khóa trên hệ thống HCC. Vui lòng liên hệ Quản trị viên để được hỗ trợ mở khóa.",
+            ];
+        }
+
+        if (empty($hccUser->employee_id)) {
+            $hccConn->table('users')->where('id', $hccUser->id)->update([
+                'employee_id' => $hccEmployee->id,
+                'updated_at' => now(),
+            ]);
+            $hccUser->employee_id = $hccEmployee->id;
+        }
+
+        // 5. Verify password
+        $isStillDefault = $this->isDefaultPassword($hccUser->password ?? null);
+        $passwordMatched = !empty($hccUser->password) && Hash::check($password, $hccUser->password);
+
+        // Allow Idc@123 if account was previously seeded with legacy lowercase idc@123
+        if (!$passwordMatched && $password === self::DEFAULT_FIRST_PASSWORD && !empty($hccUser->password) && Hash::check('idc@123', $hccUser->password)) {
+            $passwordMatched = true;
+        }
+
+        if (!$passwordMatched) {
+            if ($isStillDefault) {
+                return [
+                    'ok' => false,
+                    'error' => 'Mật khẩu không chính xác. Tài khoản của bạn chưa đổi mật khẩu lần đầu, vui lòng đăng nhập bằng mật khẩu mặc định: Idc@123.',
+                ];
+            }
+
+            return [
+                'ok' => false,
+                'error' => 'Mật khẩu đăng nhập không chính xác. Vui lòng kiểm tra lại.',
+            ];
+        }
+
+        $profile = $this->getOrCreateSsoProfile($hccEmployee, $hccUser, $isStillDefault);
 
         return [
             'ok' => true,
+            'requires_setup' => $isStillDefault,
+            'is_new_account' => false,
             'profile' => $profile,
             'hcc_employee' => $hccEmployee,
             'hcc_user' => $hccUser,
-            'matched_source' => 'hcc',
+            'matched_source' => $isStillDefault ? 'hcc_first_time' : 'hcc',
         ];
+    }
+
+    /**
+     * Find HCC employee and user by employee_code, email, or phone (including soft-deleted employees for clear status reporting).
+     *
+     * @return array{employee: object|null, user: object|null, matched_by: string|null}
+     */
+    private function findHccEmployeeAndUserByIdentifier(string $identifier): array
+    {
+        $db = $this->getHccConnection();
+        $raw = trim($identifier);
+        $lower = mb_strtolower($raw);
+        $normPhone = $this->normalizePhone($raw);
+
+        // 1. Priority: Exact match on employee_code
+        $empByCode = $db->table('employees')
+            ->whereRaw('LOWER(TRIM(employee_code)) = ?', [$lower])
+            ->orderByRaw('deleted_at IS NOT NULL ASC')
+            ->first();
+
+        if ($empByCode) {
+            $user = $db->table('users')->where('employee_id', $empByCode->id)->first();
+            if (!$user && !empty($empByCode->email) && !$this->isPlaceholderEmail($empByCode->email)) {
+                $user = $db->table('users')
+                    ->whereRaw('LOWER(TRIM(email)) = ?', [mb_strtolower(trim($empByCode->email))])
+                    ->whereNull('employee_id')
+                    ->first();
+            }
+
+            return [
+                'employee' => $empByCode,
+                'user' => $user,
+                'matched_by' => 'employee_code',
+            ];
+        }
+
+        // 2. Match by Email (ignore internal placeholder domains unless explicitly typed with @hcc.local / @sso.local)
+        if (str_contains($raw, '@')) {
+            $userByEmail = $db->table('users')
+                ->whereRaw('LOWER(TRIM(email)) = ?', [$lower])
+                ->first();
+
+            if ($userByEmail) {
+                $emp = null;
+                if (!empty($userByEmail->employee_id)) {
+                    $emp = $db->table('employees')->where('id', $userByEmail->employee_id)->first();
+                }
+                if (!$emp) {
+                    $emp = $db->table('employees')
+                        ->whereRaw('LOWER(TRIM(email)) = ?', [$lower])
+                        ->orderByRaw('deleted_at IS NOT NULL ASC')
+                        ->first();
+                }
+
+                return [
+                    'employee' => $emp,
+                    'user' => $userByEmail,
+                    'matched_by' => 'email',
+                ];
+            }
+
+            $empByEmail = $db->table('employees')
+                ->whereRaw('LOWER(TRIM(email)) = ?', [$lower])
+                ->orderByRaw('deleted_at IS NOT NULL ASC')
+                ->first();
+
+            if ($empByEmail) {
+                $user = $db->table('users')->where('employee_id', $empByEmail->id)->first();
+                return [
+                    'employee' => $empByEmail,
+                    'user' => $user,
+                    'matched_by' => 'email',
+                ];
+            }
+        }
+
+        // 3. Match by Phone (raw or normalized Vietnamese phone)
+        if ($normPhone !== '' && strlen($normPhone) >= 8 && !str_contains($raw, '@')) {
+            $applyPhoneMatch = function ($query, array $columns) use ($raw, $normPhone) {
+                $query->where(function ($q) use ($columns, $raw, $normPhone) {
+                    foreach ($columns as $idx => $col) {
+                        $method = $idx === 0 ? 'where' : 'orWhere';
+                        $q->{$method}(function ($sub) use ($col, $raw, $normPhone) {
+                            $sub->whereNotNull($col)
+                                ->whereRaw("TRIM({$col}) != ''")
+                                ->where(function ($inner) use ($col, $raw, $normPhone) {
+                                    $inner->where($col, $raw)
+                                        ->orWhere($col, $normPhone)
+                                        ->orWhereRaw(
+                                            "REPLACE(REPLACE(REPLACE(REPLACE(TRIM({$col}), ' ', ''), '.', ''), '-', ''), '+84', '0') = ?",
+                                            [$normPhone]
+                                        );
+                                });
+                        });
+                    }
+                });
+            };
+
+            $userQuery = $db->table('users');
+            $applyPhoneMatch($userQuery, ['phone', 'secondary_phone', 'whatsapp_phone']);
+            $userByPhone = $userQuery->first();
+
+            if ($userByPhone) {
+                $emp = null;
+                if (!empty($userByPhone->employee_id)) {
+                    $emp = $db->table('employees')->where('id', $userByPhone->employee_id)->first();
+                }
+                if (!$emp) {
+                    $empPhoneQuery = $db->table('employees');
+                    $applyPhoneMatch($empPhoneQuery, ['phone']);
+                    $emp = $empPhoneQuery->orderByRaw('deleted_at IS NOT NULL ASC')->first();
+                }
+
+                return [
+                    'employee' => $emp,
+                    'user' => $userByPhone,
+                    'matched_by' => 'phone',
+                ];
+            }
+
+            $empQuery = $db->table('employees');
+            $applyPhoneMatch($empQuery, ['phone']);
+            $empByPhone = $empQuery->orderByRaw('deleted_at IS NOT NULL ASC')->first();
+
+            if ($empByPhone) {
+                $user = $db->table('users')->where('employee_id', $empByPhone->id)->first();
+                return [
+                    'employee' => $empByPhone,
+                    'user' => $user,
+                    'matched_by' => 'phone',
+                ];
+            }
+        }
+
+        return [
+            'employee' => null,
+            'user' => null,
+            'matched_by' => null,
+        ];
+    }
+
+    /**
+     * Create an initial active HCC user account linked to the given HCC employee with default password Idc@123.
+     */
+    public function createInitialHccUser(object $hccEmployee): object
+    {
+        $db = $this->getHccConnection();
+
+        $existing = $db->table('users')->where('employee_id', $hccEmployee->id)->first();
+        if ($existing) {
+            return $existing;
+        }
+
+        $empCodeLower = mb_strtolower(preg_replace('/\s+/', '', trim((string) $hccEmployee->employee_code)));
+        $email = '';
+        if (!empty($hccEmployee->email)) {
+            $candidate = mb_strtolower(trim((string) $hccEmployee->email));
+            if (!$db->table('users')->whereRaw('LOWER(TRIM(email)) = ?', [$candidate])->exists()) {
+                $email = $candidate;
+            }
+        }
+
+        if ($email === '') {
+            $email = $empCodeLower . '@hcc.local';
+            if ($db->table('users')->whereRaw('LOWER(TRIM(email)) = ?', [$email])->exists()) {
+                $email = $empCodeLower . '_' . $hccEmployee->id . '@hcc.local';
+            }
+        }
+
+        $cols = $db->getSchemaBuilder()->getColumnListing('users');
+        $insertData = [
+            'employee_id' => $hccEmployee->id,
+            'name' => trim((string) ($hccEmployee->name ?: $hccEmployee->employee_code)),
+            'email' => $email,
+            'password' => Hash::make(self::DEFAULT_FIRST_PASSWORD),
+            'permission' => 3,
+            'is_active' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
+
+        if (in_array('phone', $cols, true)) {
+            $insertData['phone'] = !empty($hccEmployee->phone) ? trim((string) $hccEmployee->phone) : null;
+        }
+        if (in_array('job_title', $cols, true) && !empty($hccEmployee->position)) {
+            $insertData['job_title'] = $hccEmployee->position;
+        }
+
+        $newUserId = $db->table('users')->insertGetId($insertData);
+        return $db->table('users')->where('id', $newUserId)->first();
+    }
+
+    /**
+     * Validate that primaryEmail and primaryPhone do not collide with another employee/user on HCC.
+     *
+     * @return array<string, string> Field => error message
+     */
+    public function validateUniqueContactOnHcc(string $employeeCode, string $primaryEmail, string $primaryPhone): array
+    {
+        $errors = [];
+        $cleanCode = mb_strtolower(trim($employeeCode));
+        $cleanEmail = mb_strtolower(trim($primaryEmail));
+        $cleanPhone = trim($primaryPhone);
+        $normPhone = $this->normalizePhone($cleanPhone);
+
+        try {
+            $db = $this->getHccConnection();
+            $emp = $db->table('employees')
+                ->whereRaw('LOWER(TRIM(employee_code)) = ?', [$cleanCode])
+                ->whereNull('deleted_at')
+                ->first();
+
+            $empId = $emp->id ?? 0;
+            $currentUser = $emp ? $db->table('users')->where('employee_id', $emp->id)->first() : null;
+            $currentUserId = $currentUser->id ?? 0;
+
+            if ($cleanEmail !== '') {
+                $emailInUsers = $db->table('users')
+                    ->whereRaw('LOWER(TRIM(email)) = ?', [$cleanEmail])
+                    ->when($currentUserId > 0, fn ($q) => $q->where('id', '!=', $currentUserId))
+                    ->exists();
+
+                $emailInEmployees = $db->table('employees')
+                    ->whereRaw('LOWER(TRIM(email)) = ?', [$cleanEmail])
+                    ->whereNull('deleted_at')
+                    ->when($empId > 0, fn ($q) => $q->where('id', '!=', $empId))
+                    ->exists();
+
+                if ($emailInUsers || $emailInEmployees) {
+                    $errors['primary_email'] = 'Email này đã được sử dụng bởi một tài khoản nhân sự khác trên hệ thống.';
+                }
+            }
+
+            if ($normPhone !== '') {
+                $phoneInUsers = $db->table('users')
+                    ->when($currentUserId > 0, fn ($q) => $q->where('id', '!=', $currentUserId))
+                    ->whereNotNull('phone')
+                    ->whereRaw("TRIM(phone) != ''")
+                    ->where(function ($q) use ($cleanPhone, $normPhone) {
+                        $q->where('phone', $cleanPhone)
+                            ->orWhere('phone', $normPhone)
+                            ->orWhereRaw("REPLACE(REPLACE(REPLACE(REPLACE(TRIM(phone), ' ', ''), '.', ''), '-', ''), '+84', '0') = ?", [$normPhone]);
+                    })
+                    ->exists();
+
+                $phoneInEmployees = $db->table('employees')
+                    ->whereNull('deleted_at')
+                    ->when($empId > 0, fn ($q) => $q->where('id', '!=', $empId))
+                    ->whereNotNull('phone')
+                    ->whereRaw("TRIM(phone) != ''")
+                    ->where(function ($q) use ($cleanPhone, $normPhone) {
+                        $q->where('phone', $cleanPhone)
+                            ->orWhere('phone', $normPhone)
+                            ->orWhereRaw("REPLACE(REPLACE(REPLACE(REPLACE(TRIM(phone), ' ', ''), '.', ''), '-', ''), '+84', '0') = ?", [$normPhone]);
+                    })
+                    ->exists();
+
+                if ($phoneInUsers || $phoneInEmployees) {
+                    $errors['primary_phone'] = 'Số điện thoại này đã được sử dụng bởi một tài khoản nhân sự khác trên hệ thống.';
+                }
+            }
+        } catch (Throwable $e) {
+            $errors['primary_email'] = 'Không thể kiểm tra dữ liệu tài khoản trên hệ thống HCC. Vui lòng thử lại.';
+        }
+
+        return $errors;
     }
 
     /**
@@ -476,14 +914,16 @@ class SsoAuthService
         return null;
     }
 
-    public function getOrCreateSsoProfile(object $hccEmployee, ?object $hccUser): object
+    public function getOrCreateSsoProfile(object $hccEmployee, ?object $hccUser, bool $requiresSetup = false): object
     {
-        $primaryEmail = $hccEmployee->email ?: ($hccUser->email ?? null);
+        $rawEmpEmail = !$this->isPlaceholderEmail($hccEmployee->email ?? null) ? trim((string) $hccEmployee->email) : null;
+        $rawUserEmail = ($hccUser && !$this->isPlaceholderEmail($hccUser->email ?? null)) ? trim((string) $hccUser->email) : null;
+        $primaryEmail = $rawEmpEmail ?: $rawUserEmail;
         $primaryPhone = $hccEmployee->phone ?: ($hccUser->phone ?? null);
 
         $extraEmails = [];
-        if ($hccUser && !empty($hccUser->email) && mb_strtolower($hccUser->email) !== mb_strtolower((string) $primaryEmail)) {
-            $extraEmails[] = $hccUser->email;
+        if ($rawUserEmail && $primaryEmail && mb_strtolower($rawUserEmail) !== mb_strtolower($primaryEmail)) {
+            $extraEmails[] = $rawUserEmail;
         }
 
         $extraPhones = [];
@@ -497,16 +937,22 @@ class SsoAuthService
 
         $existing = DB::table('sso_profiles')->where('employee_code', $hccEmployee->employee_code)->first();
         if ($existing) {
-            DB::table('sso_profiles')->where('id', $existing->id)->update([
+            $existingEmail = !$this->isPlaceholderEmail($existing->primary_email ?? null) ? $existing->primary_email : null;
+            $updatePayload = [
                 'hcc_employee_id' => $hccEmployee->id,
                 'hcc_user_id' => $hccUser->id ?? null,
                 'name' => $hccEmployee->name ?: ($hccUser->name ?? $existing->name),
-                'primary_email' => $primaryEmail ?: $existing->primary_email,
+                'primary_email' => $primaryEmail ?: $existingEmail,
                 'extra_emails' => json_encode(array_values(array_unique($extraEmails))),
                 'primary_phone' => $primaryPhone ?: $existing->primary_phone,
                 'extra_phones' => json_encode(array_values(array_unique($extraPhones))),
                 'updated_at' => now(),
-            ]);
+            ];
+            if ($requiresSetup) {
+                $updatePayload['standardized_at'] = null;
+            }
+
+            DB::table('sso_profiles')->where('id', $existing->id)->update($updatePayload);
 
             return DB::table('sso_profiles')->find($existing->id);
         }
@@ -520,7 +966,7 @@ class SsoAuthService
             'extra_emails' => json_encode(array_values(array_unique($extraEmails))),
             'primary_phone' => $primaryPhone,
             'extra_phones' => json_encode(array_values(array_unique($extraPhones))),
-            'standardized_at' => now(),
+            'standardized_at' => $requiresSetup ? null : now(),
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -541,12 +987,14 @@ class SsoAuthService
     ): object {
         $profile = DB::table('sso_profiles')->where('employee_code', $employeeCode)->first();
         abort_unless($profile, 404, 'Không tìm thấy hồ sơ SSO.');
-        $oldEmail = $profile->primary_email;
-        $oldPhone = $profile->primary_phone;
+
+        $primaryEmail = mb_strtolower(trim($primaryEmail));
+        $normalizedPhone = $this->normalizePhone($primaryPhone);
+        $primaryPhone = $normalizedPhone !== '' ? $normalizedPhone : trim($primaryPhone);
 
         $cleanExtraEmails = array_values(array_unique(array_filter(array_map(function ($e) use ($primaryEmail) {
-            $e = trim((string) $e);
-            return ($e !== '' && mb_strtolower($e) !== mb_strtolower($primaryEmail)) ? $e : null;
+            $e = mb_strtolower(trim((string) $e));
+            return ($e !== '' && $e !== $primaryEmail) ? $e : null;
         }, $extraEmails))));
 
         $cleanExtraPhones = array_values(array_unique(array_filter(array_map(function ($p) use ($primaryPhone) {
@@ -554,7 +1002,62 @@ class SsoAuthService
             return ($p !== '' && $p !== $primaryPhone) ? $p : null;
         }, $extraPhones))));
 
+        $hashedPassword = $newPassword ? Hash::make($newPassword) : null;
+        $hccUserId = $profile->hcc_user_id ?? null;
+
+        // 1. Primary source of truth: Update HCC (employees & users)
+        $hccConn = $this->getHccConnection();
+        $emp = $hccConn->table('employees')
+            ->whereRaw('LOWER(TRIM(employee_code)) = ?', [mb_strtolower(trim($employeeCode))])
+            ->whereNull('deleted_at')
+            ->first();
+
+        if ($emp) {
+            $hccConn->table('employees')
+                ->where('id', $emp->id)
+                ->update([
+                    'email' => $primaryEmail,
+                    'phone' => $primaryPhone,
+                    'updated_at' => now(),
+                ]);
+
+            $existingUser = $hccConn->table('users')->where('employee_id', $emp->id)->first();
+            if (!$existingUser) {
+                $existingUser = $this->createInitialHccUser($emp);
+            }
+
+            $userCols = $hccConn->getSchemaBuilder()->getColumnListing('users');
+            $userUpdate = [
+                'email' => $primaryEmail,
+                'updated_at' => now(),
+            ];
+            if (in_array('phone', $userCols, true)) {
+                $userUpdate['phone'] = $primaryPhone;
+            }
+            if (in_array('secondary_phone', $userCols, true)) {
+                $userUpdate['secondary_phone'] = $cleanExtraPhones[0] ?? null;
+            }
+            if (in_array('whatsapp_phone', $userCols, true)) {
+                $userUpdate['whatsapp_phone'] = $cleanExtraPhones[1] ?? null;
+            }
+            if (in_array('is_active', $userCols, true)) {
+                $userUpdate['is_active'] = 1;
+            }
+            if ($hashedPassword) {
+                $userUpdate['password'] = $hashedPassword;
+            }
+
+            $hccConn->table('users')
+                ->where('id', $existingUser->id)
+                ->update($userUpdate);
+
+            $hccUserId = $existingUser->id;
+        }
+
+        // 2. Update SSO profile record
         DB::table('sso_profiles')->where('id', $profile->id)->update([
+            'hcc_employee_id' => $emp->id ?? $profile->hcc_employee_id,
+            'hcc_user_id' => $hccUserId,
             'primary_email' => $primaryEmail,
             'extra_emails' => json_encode($cleanExtraEmails),
             'primary_phone' => $primaryPhone,
@@ -563,37 +1066,69 @@ class SsoAuthService
             'updated_at' => now(),
         ]);
 
-        $hashedPassword = $newPassword ? Hash::make($newPassword) : null;
-
-        // 1. Update HCC (employees & users)
+        // 3. Best-effort sync to local CMS users & other connected target DBs
         try {
-            $hccConn = $this->getHccConnection();
-            $hccConn->table('employees')
-                ->where('employee_code', $employeeCode)
-                ->update([
-                    'email' => $primaryEmail,
+            $localUser = DB::connection('mysql')->table('users')->where('employee_code', $employeeCode)->first();
+            if ($localUser) {
+                $localEmailTaken = DB::connection('mysql')->table('users')
+                    ->whereRaw('LOWER(email) = ?', [$primaryEmail])
+                    ->where('id', '!=', $localUser->id)
+                    ->exists();
+                $localUpdate = [
                     'phone' => $primaryPhone,
-                    'updated_at' => now(),
-                ]);
-
-            $emp = $hccConn->table('employees')->where('employee_code', $employeeCode)->first();
-            if ($emp) {
-                $userUpdate = [
-                    'email' => $primaryEmail,
-                    'phone' => $primaryPhone,
-                    'secondary_phone' => $cleanExtraPhones[0] ?? null,
-                    'whatsapp_phone' => $cleanExtraPhones[1] ?? null,
                     'updated_at' => now(),
                 ];
-                if ($hashedPassword) {
-                    $userUpdate['password'] = $hashedPassword;
+                if (!$localEmailTaken) {
+                    $localUpdate['email'] = $primaryEmail;
                 }
-                $hccConn->table('users')
-                    ->where('employee_id', $emp->id)
-                    ->update($userUpdate);
+                if ($hashedPassword) {
+                    $localUpdate['password'] = $hashedPassword;
+                }
+                DB::connection('mysql')->table('users')->where('id', $localUser->id)->update($localUpdate);
             }
         } catch (Throwable $e) {
-            // Keep going so other DBs still sync
+        }
+
+        try {
+            $targets = SsoSharedTable::getActiveTables()
+                ->where('role_type', 'sync_target')
+                ->where('can_sync', true);
+
+            foreach ($targets as $tbl) {
+                if ($tbl->system_key === 'idc_users' || empty($tbl->employee_code_col)) {
+                    continue;
+                }
+                try {
+                    $conn = $tbl->getDbConnection();
+                    $targetRow = $conn->table($tbl->table_name)
+                        ->where($tbl->employee_code_col, $employeeCode)
+                        ->first();
+                    if (!$targetRow) {
+                        continue;
+                    }
+                    $upd = [];
+                    if ($tbl->email_col) {
+                        $emailTaken = $conn->table($tbl->table_name)
+                            ->whereRaw("LOWER({$tbl->email_col}) = ?", [$primaryEmail])
+                            ->where('id', '!=', $targetRow->id)
+                            ->exists();
+                        if (!$emailTaken) {
+                            $upd[$tbl->email_col] = $primaryEmail;
+                        }
+                    }
+                    if ($tbl->phone_col) {
+                        $upd[$tbl->phone_col] = $primaryPhone;
+                    }
+                    if ($hashedPassword && $tbl->password_col) {
+                        $upd[$tbl->password_col] = $hashedPassword;
+                    }
+                    if (!empty($upd)) {
+                        $conn->table($tbl->table_name)->where('id', $targetRow->id)->update($upd);
+                    }
+                } catch (Throwable $e) {
+                }
+            }
+        } catch (Throwable $e) {
         }
 
         return DB::table('sso_profiles')->where('id', $profile->id)->first();

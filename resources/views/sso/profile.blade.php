@@ -231,6 +231,46 @@
         .input-box-eye:hover {
             color: var(--idc-navy);
         }
+        .input-box-control[readonly],
+        .input-box-control[disabled] {
+            background: #f1f5f9 !important;
+            color: #475569 !important;
+            font-weight: 600;
+            cursor: not-allowed;
+        }
+        .input-box.is-readonly {
+            background: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+        .setup-guide-box {
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-left: 4px solid var(--idc-gold);
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 22px;
+            font-size: 13.5px;
+            line-height: 1.6;
+            color: #1e293b;
+        }
+        .setup-guide-title {
+            font-weight: 700;
+            color: var(--idc-navy);
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+        .setup-guide-list {
+            margin: 0;
+            padding-left: 18px;
+        }
+        .setup-guide-list li {
+            margin-bottom: 4px;
+        }
+        .setup-guide-list li:last-child {
+            margin-bottom: 0;
+        }
         .btn-idc-save {
             width: 100%;
             height: 48px;
@@ -347,6 +387,11 @@
                 font-size: 13.5px;
                 padding: 0 10px;
             }
+            .setup-guide-box {
+                padding: 12px 14px;
+                margin-bottom: 16px;
+                font-size: 12.5px;
+            }
             .btn-idc-save {
                 height: 44px;
                 font-size: 13.5px;
@@ -394,7 +439,7 @@
             </div>
 
             <div class="sidebar-actions">
-                @if($profile->standardized_at)
+                @if(empty($isForceSetup) && !empty($profile->standardized_at))
                     <a href="{{ route('sso.apps') }}" class="btn-side-apps">
                         <i class="fa-solid fa-grip"></i> Chọn phần mềm
                     </a>
@@ -405,20 +450,74 @@
             </div>
         </div>
 
-        {{-- CỘT PHẢI: FORM ĐỒNG BỘ --}}
+        {{-- CỘT PHẢI: FORM CẬP NHẬT THÔNG TIN & ĐỔI MẬT KHẨU --}}
         <div class="profile-main">
-            <h1 class="main-title">Đồng bộ thông tin đăng nhập</h1>
+            <h1 class="main-title">
+                @if(!empty($isForceSetup))
+                    Cập nhật thông tin &amp; Đổi mật khẩu lần đầu
+                @else
+                    Cập nhật thông tin đăng nhập &amp; Đổi mật khẩu
+                @endif
+            </h1>
             <p class="main-subtitle">
-                Cập nhật Email, Số điện thoại và Mật khẩu dùng chung để đồng bộ trên toàn bộ hệ thống Indochine Real Estate.
+                Vui lòng kiểm tra, cập nhật Email, Số điện thoại và thiết lập mật khẩu mới để sử dụng trên hệ thống SSO Indochine Real Estate.
             </p>
 
-            <form action="{{ route('sso.profile.update') }}" method="POST">
+            <div class="setup-guide-box">
+                <div class="setup-guide-title">
+                    <i class="fa-solid fa-circle-info" style="color: var(--idc-gold);"></i>
+                    <span>Lưu ý quan trọng về thông tin đăng nhập</span>
+                </div>
+                <ul class="setup-guide-list">
+                    <li><strong>Mã nhân viên</strong> là định danh cố định trên hệ thống, <strong>không được chỉnh sửa</strong>. Bạn có thể chỉnh sửa <strong>Email</strong> và <strong>Số điện thoại</strong>.</li>
+                    <li><strong>Bắt buộc đổi mật khẩu mới</strong> và mật khẩu mới <strong>phải khác</strong> mật khẩu mặc định (<code>Idc@123</code>).</li>
+                    <li><strong>Từ lần đăng nhập sau</strong>, bạn có thể dùng <strong>1 trong 3 thông tin: Mã nhân viên, Email hoặc Số điện thoại</strong> kết hợp với <strong>mật khẩu vừa đổi</strong> để đăng nhập vào hệ thống.</li>
+                </ul>
+            </div>
+
+            @if($errors->any())
+                <div style="background: #fef2f2; border: 1px solid #fecaca; border-left: 4px solid #dc2626; color: #991b1b; border-radius: 10px; padding: 12px 14px; margin-bottom: 18px; font-size: 13.5px; line-height: 1.5;">
+                    {!! implode('<br>', array_map('e', $errors->all())) !!}
+                </div>
+            @endif
+
+            <form action="{{ route('sso.profile.update') }}" method="POST" id="ssoProfileForm">
                 @csrf
 
                 <div class="fields-grid">
                     <div>
+                        <label for="employee_code_display" class="field-label">
+                            Mã nhân viên <span class="text-muted fw-normal">(Cố định - không được sửa)</span>
+                        </label>
+                        <div class="input-box is-readonly">
+                            <span class="input-box-icon"><i class="fa-solid fa-id-badge"></i></span>
+                            <input type="text"
+                                   id="employee_code_display"
+                                   class="input-box-control"
+                                   value="{{ $profile->employee_code }}"
+                                   readonly
+                                   disabled>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="employee_name_display" class="field-label">
+                            Họ và tên nhân sự (HCC)
+                        </label>
+                        <div class="input-box is-readonly">
+                            <span class="input-box-icon"><i class="fa-solid fa-user-check"></i></span>
+                            <input type="text"
+                                   id="employee_name_display"
+                                   class="input-box-control"
+                                   value="{{ $profile->name }}"
+                                   readonly
+                                   disabled>
+                        </div>
+                    </div>
+
+                    <div>
                         <label for="primary_email" class="field-label">
-                            Email đăng nhập chính <span class="text-danger">*</span>
+                            Email đăng nhập <span class="text-danger">*</span>
                         </label>
                         <div class="input-box">
                             <span class="input-box-icon"><i class="fa-solid fa-envelope"></i></span>
@@ -426,15 +525,15 @@
                                    id="primary_email"
                                    name="primary_email"
                                    class="input-box-control"
-                                   value="{{ old('primary_email', $profile->primary_email) }}"
-                                   placeholder="email@indochine.vn"
+                                   value="{{ old('primary_email', $displayEmail ?? $profile->primary_email) }}"
+                                   placeholder="Nhập địa chỉ email của bạn..."
                                    required>
                         </div>
                     </div>
 
                     <div>
                         <label for="primary_phone" class="field-label">
-                            Số điện thoại chính <span class="text-danger">*</span>
+                            Số điện thoại <span class="text-danger">*</span>
                         </label>
                         <div class="input-box">
                             <span class="input-box-icon"><i class="fa-solid fa-phone"></i></span>
@@ -443,14 +542,14 @@
                                    name="primary_phone"
                                    class="input-box-control"
                                    value="{{ old('primary_phone', $profile->primary_phone) }}"
-                                   placeholder="09xxxxxxxx"
+                                   placeholder="Nhập số điện thoại (VD: 09xxxxxxxx)"
                                    required>
                         </div>
                     </div>
 
                     <div>
                         <label for="new_password" class="field-label">
-                            Mật khẩu mới đồng bộ <span class="text-danger">*</span>
+                            Mật khẩu mới <span class="text-danger">*</span>
                         </label>
                         <div class="input-box">
                             <span class="input-box-icon"><i class="fa-solid fa-lock"></i></span>
@@ -458,7 +557,7 @@
                                    id="new_password"
                                    name="new_password"
                                    class="input-box-control"
-                                   placeholder="Tối thiểu 6 ký tự"
+                                   placeholder="Tối thiểu 6 ký tự, khác Idc@123"
                                    autocomplete="new-password"
                                    required>
                             <button type="button" class="input-box-eye" onclick="toggleField('new_password', 'eye1')" tabindex="-1">
@@ -488,17 +587,13 @@
                 </div>
 
                 <div class="form-note-bar">
-                    <i class="fa-solid fa-circle-info" style="color: var(--idc-gold);"></i>
-                    <span>Mật khẩu mới sẽ được áp dụng đồng thời cho HCC, MKT, CRM, Learning, IDC Tool &amp; Web chính.</span>
+                    <i class="fa-solid fa-shield-halved" style="color: var(--idc-gold);"></i>
+                    <span>Sau khi lưu thành công, hệ thống sẽ chuyển bạn đến trang <strong>SSO Chọn phần mềm</strong>.</span>
                 </div>
 
                 <button type="submit" class="btn-idc-save">
                     <i class="fa-solid fa-check-circle me-1"></i>
-                    @if(!empty($pendingApp))
-                        LƯU ĐỒNG BỘ &amp; QUAY VỀ {{ mb_strtoupper($pendingApp['short']) }}
-                    @else
-                        LƯU ĐỒNG BỘ &amp; CHỌN PHẦN MỀM
-                    @endif
+                    LƯU CẬP NHẬT &amp; ĐẾN TRANG CHỌN PHẦN MỀM
                 </button>
             </form>
         </div>
@@ -523,6 +618,35 @@ function toggleField(inputId, iconId) {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('ssoProfileForm');
+    if (form) {
+        form.addEventListener('submit', function (e) {
+            const pw = (document.getElementById('new_password')?.value || '').trim();
+            const pwConfirm = (document.getElementById('new_password_confirmation')?.value || '').trim();
+            if (pw.toLowerCase() === 'idc@123') {
+                e.preventDefault();
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Mật khẩu chưa hợp lệ',
+                    text: 'Mật khẩu mới bắt buộc phải khác mật khẩu mặc định (Idc@123).',
+                    confirmButtonColor: '#1a2c5e',
+                    confirmButtonText: 'Nhập lại'
+                });
+                return;
+            }
+            if (pw !== pwConfirm) {
+                e.preventDefault();
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Xác nhận mật khẩu không khớp',
+                    text: 'Vui lòng kiểm tra lại mật khẩu xác nhận.',
+                    confirmButtonColor: '#1a2c5e',
+                    confirmButtonText: 'Kiểm tra lại'
+                });
+            }
+        });
+    }
+
     @if(session('success'))
         Swal.fire({
             icon: 'success',

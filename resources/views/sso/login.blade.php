@@ -338,11 +338,16 @@
             <div class="gold-divider"></div>
 
             <div style="background: rgba(177, 147, 77, 0.14); border: 1px solid rgba(209, 181, 114, 0.45); border-left: 4px solid var(--idc-gold); border-radius: 10px; padding: 14px 16px; margin-top: 20px; font-size: 13px; line-height: 1.6; color: rgba(255, 255, 255, 0.92);">
-                <div style="font-weight: 700; margin-bottom: 4px; color: var(--idc-gold-light);">
+                <div style="font-weight: 700; margin-bottom: 6px; color: var(--idc-gold-light);">
                     <i class="fa-solid fa-circle-info me-1"></i>
-                    Lưu ý: Bắt buộc dùng tài khoản HCC
+                    Hướng dẫn đăng nhập hệ thống
                 </div>
-                Bạn cần nhập <strong>Email</strong>, <strong>Số điện thoại</strong> hoặc <strong>Mã nhân viên</strong> cùng <strong>mật khẩu tài khoản HCC</strong> (hoặc đăng nhập Google bằng email đã đăng ký trên HCC). Sau khi đăng nhập, hệ thống sẽ chuyển đến trang chọn phần mềm và dùng <strong>Mã nhân viên</strong> để kết nối tự động.
+                <div style="margin-bottom: 8px;">
+                    • <strong>Đăng nhập lần đầu:</strong> Sử dụng <strong>Mã nhân viên</strong> và mật khẩu mặc định <strong style="color: var(--idc-gold-light);">Idc@123</strong> để kích hoạt tài khoản và đổi mật khẩu mới.
+                </div>
+                <div>
+                    • <strong>Các lần đăng nhập sau:</strong> Dùng 1 trong 3 thông tin <strong>Mã nhân viên</strong>, <strong>Email</strong> hoặc <strong>Số điện thoại</strong> cùng mật khẩu đã đổi (hoặc đăng nhập Google bằng Email trên HCC).
+                </div>
             </div>
 
             @if(!empty($targetApp))
@@ -372,8 +377,17 @@
             </a>
         </div>
         <p class="form-subtitle">
-            Vui lòng đăng nhập bằng <strong>tài khoản HCC</strong> của bạn.
+            Vui lòng đăng nhập bằng <strong>Mã nhân viên, Email hoặc Số điện thoại</strong> trên hệ thống HCC (lần đầu dùng Mã NV &amp; mật khẩu <strong>Idc@123</strong>).
         </p>
+
+        @if($errors->any())
+            <div style="background: #fef2f2; border: 1px solid #fecaca; border-left: 4px solid #dc2626; color: #991b1b; border-radius: 10px; padding: 12px 14px; margin-bottom: 18px; font-size: 13.5px; line-height: 1.5;">
+                <div style="font-weight: 700; margin-bottom: 2px;">
+                    <i class="fa-solid fa-triangle-exclamation me-1"></i> Không thể đăng nhập
+                </div>
+                {!! implode('<br>', array_map('e', $errors->all())) !!}
+            </div>
+        @endif
 
         <form action="{{ route('sso.login.submit') }}" method="POST">
             @csrf
