@@ -331,8 +331,40 @@
     <div class="row g-4">
         <div class="col-lg-8">
             <div class="card p-4 mb-4">
-                <h6 class="fw-bold mb-3">Nội dung chính (5 ngôn ngữ)</h6>
                 @if($type === 'Product')
+                    <div class="js-lang-tabs-scope" data-translate-prefix="translations">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                            <h6 class="fw-bold m-0">Nội dung chính (5 ngôn ngữ)</h6>
+                            <div class="btn-group btn-group-sm">
+                                <button type="button"
+                                        class="btn btn-soft-info d-inline-flex align-items-center gap-1 js-auto-translate-form"
+                                        data-force="0"
+                                        title="Tự động dịch nội dung chính từ Tiếng Việt (VI) sang EN, ZH, KO, JA">
+                                    <i class="ri-translate-2"></i>
+                                    <span>Dịch tự động từ VI</span>
+                                </button>
+                                <button type="button"
+                                        class="btn btn-soft-info dropdown-toggle dropdown-toggle-split"
+                                        data-bs-toggle="dropdown"
+                                        aria-expanded="false">
+                                    <span class="visually-hidden">Tùy chọn dịch</span>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                    <li>
+                                        <button type="button" class="dropdown-item d-flex align-items-center gap-2 js-auto-translate-form" data-force="0">
+                                            <i class="ri-magic-line text-info"></i>
+                                            <span>Dịch bù các ô còn trống</span>
+                                        </button>
+                                    </li>
+                                    <li>
+                                        <button type="button" class="dropdown-item d-flex align-items-center gap-2 js-auto-translate-form" data-force="1">
+                                            <i class="ri-refresh-line text-warning"></i>
+                                            <span>Dịch lại &amp; ghi đè tất cả từ VI</span>
+                                        </button>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
                     @php $postLocales = supported_locales(); @endphp
                     <ul class="nav nav-tabs mb-3" id="post-main-lang-tabs" role="tablist">
                         @foreach($postLocales as $locCode => $locMeta)
@@ -434,7 +466,9 @@
                             </div>
                         @endforeach
                     </div>
+                    </div>
                 @else
+                    <h6 class="fw-bold mb-3">Nội dung chính (5 ngôn ngữ)</h6>
                     @include('admin.partials.lang_tabs', [
                         'tabPrefix' => 'post_main',
                         'model' => $item,
@@ -452,8 +486,37 @@
 
             @if($type === 'Product')
                 <div class="card p-4">
-                    <div class="mb-3">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                         <h6 class="fw-bold m-0">Các mục nội dung (Sections - 5 ngôn ngữ)</h6>
+                        <div class="btn-group btn-group-sm">
+                            <button type="button"
+                                    class="btn btn-soft-info d-inline-flex align-items-center gap-1 js-auto-translate-all-sections"
+                                    data-force="0"
+                                    title="Tự động dịch tất cả các Section bên dưới từ Tiếng Việt sang EN, ZH, KO, JA">
+                                <i class="ri-translate-2"></i>
+                                <span>Dịch tất cả Sections</span>
+                            </button>
+                            <button type="button"
+                                    class="btn btn-soft-info dropdown-toggle dropdown-toggle-split"
+                                    data-bs-toggle="dropdown"
+                                    aria-expanded="false">
+                                <span class="visually-hidden">Tùy chọn dịch Sections</span>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                <li>
+                                    <button type="button" class="dropdown-item d-flex align-items-center gap-2 js-auto-translate-all-sections" data-force="0">
+                                        <i class="ri-magic-line text-info"></i>
+                                        <span>Dịch bù các ô Section còn trống</span>
+                                    </button>
+                                </li>
+                                <li>
+                                    <button type="button" class="dropdown-item d-flex align-items-center gap-2 js-auto-translate-all-sections" data-force="1">
+                                        <i class="ri-refresh-line text-warning"></i>
+                                        <span>Dịch lại &amp; ghi đè toàn bộ Sections</span>
+                                    </button>
+                                </li>
+                            </ul>
+                        </div>
                     </div>
 
                     <div id="sections-list" class="d-flex flex-column gap-2">

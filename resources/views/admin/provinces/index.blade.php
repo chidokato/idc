@@ -1,6 +1,17 @@
 @extends('admin.layouts.app')
 @section('page_title', 'Tỉnh / Thành phố')
 
+@section('topbar_actions')
+    <button type="button"
+            class="btn btn-soft-info btn-sm d-inline-flex align-items-center gap-1 js-auto-translate-bulk"
+            data-model="province"
+            data-label="tỉnh / thành phố"
+            title="Tự động dịch tất cả tỉnh / thành phố chưa đủ 5 ngôn ngữ">
+        <i class="ri-translate-2"></i>
+        <span>Dịch tự động</span>
+    </button>
+@endsection
+
 @section('content')
 <div class="card border-0 shadow-sm mb-3">
     <div class="card-body py-3">
@@ -38,11 +49,15 @@
                     <th>Tên (VI)</th>
                     <th>Trang chủ</th>
                     <th>Ngôn ngữ</th>
-                    <th class="text-end" style="width: 110px;">Thao tác</th>
+                    <th class="text-end" style="width: 170px;">Thao tác</th>
                 </tr>
             </thead>
             <tbody>
+                @php $supportedLocaleKeys = array_keys(supported_locales()); @endphp
                 @forelse($items as $item)
+                    @php
+                        $hasAllLocales = collect($supportedLocaleKeys)->every(fn($l) => $item->hasTranslation($l));
+                    @endphp
                     <tr data-name="{{ mb_strtolower($item->translate('vi')?->name ?? '') }}" data-home="{{ $item->home === 'true' ? 'true' : 'false' }}">
                         <td class="text-muted fw-medium">#{{ $item->id }}</td>
                         <td>
@@ -62,16 +77,27 @@
                                 <span class="badge bg-light text-muted border">Không</span>
                             @endif
                         </td>
-                        <td>
-                            @foreach(array_keys(supported_locales()) as $loc)
-                                <span class="badge {{ $item->hasTranslation($loc) ? 'bg-success-subtle text-success' : 'bg-light text-muted border' }}">{{ strtoupper($loc) }}</span>
+                        <td data-locale-badges="province:{{ $item->id }}">
+                            @foreach($supportedLocaleKeys as $loc)
+                                <span class="badge {{ $item->hasTranslation($loc) ? 'bg-success-subtle text-success' : 'bg-light text-muted border' }}" data-locale-badge="{{ $loc }}">{{ strtoupper($loc) }}</span>
                             @endforeach
                         </td>
                         <td class="text-end text-nowrap">
-                            <a href="{{ route('admin.provinces.edit', $item) }}" class="btn btn-sm btn-soft-primary d-inline-flex align-items-center gap-1" title="Chỉnh sửa">
-                                <i class="ri-pencil-line"></i>
-                                <span>Sửa</span>
-                            </a>
+                            <div class="d-inline-flex gap-1">
+                                <button type="button"
+                                        class="btn btn-sm btn-soft-info d-inline-flex align-items-center gap-1 js-auto-translate-item"
+                                        data-model="province"
+                                        data-id="{{ $item->id }}"
+                                        data-has-all="{{ $hasAllLocales ? '1' : '0' }}"
+                                        title="{{ $hasAllLocales ? 'Đã đủ 5 ngôn ngữ (Bấm để dịch lại từ Tiếng Việt)' : 'Tự động dịch sang EN, ZH, KO, JA' }}">
+                                    <i class="ri-translate-2"></i>
+                                    <span>Dịch</span>
+                                </button>
+                                <a href="{{ route('admin.provinces.edit', $item) }}" class="btn btn-sm btn-soft-primary d-inline-flex align-items-center gap-1" title="Chỉnh sửa">
+                                    <i class="ri-pencil-line"></i>
+                                    <span>Sửa</span>
+                                </a>
+                            </div>
                         </td>
                     </tr>
                 @empty

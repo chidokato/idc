@@ -304,14 +304,465 @@
 
         window.initRichEditor = function (el) {
             if (!el || typeof ClassicEditor === 'undefined') return Promise.resolve(null);
+            if (el._ckInstance) return Promise.resolve(el._ckInstance);
             return ClassicEditor.create(el, {
                 extraPlugins: [CKEditorUploadAdapterPlugin],
+            }).then(editor => {
+                el._ckInstance = editor;
+                return editor;
             }).catch(() => null);
         };
 
         document.querySelectorAll('textarea.rich-editor').forEach(el => {
             if (!el.closest('.section-modal')) {
                 window.initRichEditor(el);
+            }
+        });
+    })();
+    </script>
+
+    <div id="admin-toast-container" class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1095;"></div>
+
+    <script>
+    (function () {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        const urls = {
+            pending: @json(route('admin.translations.pending')),
+            item: @json(route('admin.translations.item')),
+            fields: @json(route('admin.translations.fields')),
+        };
+        const targetLocales = ['en', 'zh', 'ko', 'ja'];
+        const skipFields = ['slug', 'header', 'footer'];
+
+        window.showAdminToast = function (message, variant = 'success') {
+            const container = document.getElementById('admin-toast-container');
+            if (!container || typeof bootstrap === 'undefined') {
+                alert(message);
+                return;
+            }
+
+            const bgMap = {
+                success: 'text-bg-success',
+                info: 'text-bg-info',
+                warning: 'text-bg-warning',
+                danger: 'text-bg-danger',
+            };
+            const iconMap = {
+                success: 'ri-checkbox-circle-line',
+                info: 'ri-information-line',
+                warning: 'ri-alert-line',
+                danger: 'ri-error-warning-line',
+            };
+
+            const toastEl = document.createElement('div');
+            toastEl.className = `toast align-items-center border-0 shadow ${bgMap[variant] || bgMap.success}`;
+            toastEl.setAttribute('role', 'alert');
+            toastEl.setAttribute('aria-live', 'assertive');
+            toastEl.setAttribute('aria-atomic', 'true');
+
+            const bodyWrap = document.createElement('div');
+            bodyWrap.className = 'd-flex';
+
+            const toastBody = document.createElement('div');
+            toastBody.className = 'toast-body d-flex align-items-center gap-2 fw-medium';
+            const icon = document.createElement('i');
+            icon.className = `${iconMap[variant] || iconMap.success} fs-16`;
+            const textSpan = document.createElement('span');
+            textSpan.textContent = message;
+            toastBody.appendChild(icon);
+            toastBody.appendChild(textSpan);
+
+            const closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.className = 'btn-close btn-close-white me-2 m-auto';
+            closeBtn.setAttribute('data-bs-dismiss', 'toast');
+            closeBtn.setAttribute('aria-label', 'Close');
+
+            bodyWrap.appendChild(toastBody);
+            bodyWrap.appendChild(closeBtn);
+            toastEl.appendChild(bodyWrap);
+            container.appendChild(toastEl);
+
+            const toast = new bootstrap.Toast(toastEl, { delay: 4200 });
+            toastEl.addEventListener('hidden.bs.toast', () => toastEl.remove());
+            toast.show();
+        };
+
+        function getFieldValue(el) {
+            if (!el) return '';
+            if (el._ckInstance) {
+                return el._ckInstance.getData() || '';
+            }
+            return el.value || '';
+        }
+
+        function setFieldValue(el, val) {
+            if (!el) return;
+            const nextVal = val ?? '';
+            el.value = nextVal;
+            if (el._ckInstance) {
+                el._ckInstance.setData(nextVal);
+            }
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+
+        function isEmptyContent(val) {
+            if (val === null || val === undefined) return true;
+            const str = String(val);
+            if (/<(img|iframe|video|table|embed)\b/i.test(str)) return false;
+            const tmp = document.createElement('div');
+            tmp.innerHTML = str;
+            const text = (tmp.textContent || tmp.innerText || '').replace(/[\s\u00A0]+/g, '');
+            return text === '';
+        }
+
+        function updateRowBadges(model, id, hasTranslations, slugs) {
+            const cell = document.querySelector(`[data-locale-badges="${model}:${id}"]`);
+            let allTranslated = true;
+
+            if (cell && hasTranslations) {
+                cell.querySelectorAll('[data-locale-badge]').forEach(badge => {
+                    const loc = badge.getAttribute('data-locale-badge');
+                    const ok = Boolean(hasTranslations[loc]);
+                    if (!ok) allTranslated = false;
+                    badge.className = ok
+                        ? 'badge bg-success-subtle text-success'
+                        : 'badge bg-light text-muted border';
+                });
+            } else if (hasTranslations) {
+                allTranslated = Object.values(hasTranslations).every(Boolean);
+            }
+
+            if (slugs && slugs.vi !== undefined && slugs.en !== undefined) {
+                const slugCell = document.querySelector(`[data-slug-pair="${model}:${id}"]`);
+                if (slugCell) {
+                    slugCell.textContent = `${slugs.vi || ''} / ${slugs.en || ''}`;
+                }
+            }
+
+            document.querySelectorAll(`.js-auto-translate-item[data-model="${model}"][data-id="${id}"]`).forEach(btn => {
+                btn.setAttribute('data-has-all', allTranslated ? '1' : '0');
+                btn.setAttribute('title', allTranslated
+                    ? 'Đã đủ 5 ngôn ngữ (Bấm để dịch lại từ Tiếng Việt)'
+                    : 'Tự động dịch sang EN, ZH, KO, JA');
+            });
+        }
+
+        async function postJson(url, payload) {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: JSON.stringify(payload),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || data.success === false) {
+                throw new Error(data.message || `Lỗi HTTP ${res.status}`);
+            }
+            return data;
+        }
+
+        function collectScopeFieldMap(scopeEl, prefixName) {
+            const fieldMap = {};
+            const prefixWithBracket = prefixName + '[';
+
+            scopeEl.querySelectorAll('input[name], textarea[name]').forEach(el => {
+                const name = el.getAttribute('name') || '';
+                if (!name.startsWith(prefixWithBracket)) return;
+                const rest = name.slice(prefixName.length);
+                const m = rest.match(/^\[([a-z]+)\]\[([a-z0-9_]+)\]$/i);
+                if (!m) return;
+                const loc = m[1].toLowerCase();
+                const field = m[2];
+                if (!fieldMap[loc]) fieldMap[loc] = {};
+                fieldMap[loc][field] = el;
+            });
+
+            return fieldMap;
+        }
+
+        async function translateScope(scopeEl, force = false, options = {}) {
+            const prefixName = scopeEl?.getAttribute('data-translate-prefix');
+            if (!prefixName) return { skipped: true };
+
+            const fieldMap = collectScopeFieldMap(scopeEl, prefixName);
+            const viMap = fieldMap.vi || {};
+
+            const viValues = {};
+            let hasAnyVi = false;
+            Object.entries(viMap).forEach(([field, el]) => {
+                if (skipFields.includes(field)) return;
+                const val = getFieldValue(el);
+                viValues[field] = val;
+                if (!isEmptyContent(val)) {
+                    hasAnyVi = true;
+                }
+            });
+
+            if (!hasAnyVi) {
+                if (!options.silentEmpty) {
+                    window.showAdminToast('Vui lòng nhập nội dung Tiếng Việt (VI) trước khi dịch tự động.', 'warning');
+                }
+                return { skipped: true };
+            }
+
+            const activeTargets = targetLocales.filter(loc => Boolean(fieldMap[loc]));
+            if (activeTargets.length === 0) return { skipped: true };
+
+            const hasSlugField = activeTargets.some(loc => Boolean(fieldMap[loc]?.slug)) && Boolean(viMap.name);
+
+            let effectiveForce = force;
+            let localesToFetch = [];
+            let fieldsToSend = {};
+
+            if (effectiveForce) {
+                localesToFetch = [...activeTargets];
+                fieldsToSend = { ...viValues };
+            } else {
+                const localesSet = new Set();
+                const fieldsSet = new Set();
+
+                activeTargets.forEach(loc => {
+                    const locMap = fieldMap[loc] || {};
+                    Object.entries(viValues).forEach(([field, viVal]) => {
+                        if (isEmptyContent(viVal)) return;
+                        const targetEl = locMap[field];
+                        if (targetEl && isEmptyContent(getFieldValue(targetEl))) {
+                            localesSet.add(loc);
+                            fieldsSet.add(field);
+                        }
+                    });
+                    if (hasSlugField && !isEmptyContent(viValues.name) && locMap.slug && isEmptyContent(getFieldValue(locMap.slug))) {
+                        localesSet.add(loc);
+                        fieldsSet.add('name');
+                    }
+                });
+
+                if (localesSet.size === 0) {
+                    if (options.askOverwriteIfFull !== false) {
+                        const ok = confirm('Các ngôn ngữ EN, ZH, KO, JA đều đã có nội dung.\nBạn có muốn dịch lại từ Tiếng Việt và ghi đè tất cả không?');
+                        if (!ok) return { cancelled: true };
+                        effectiveForce = true;
+                        localesToFetch = [...activeTargets];
+                        fieldsToSend = { ...viValues };
+                    } else {
+                        return { skipped: true };
+                    }
+                } else {
+                    localesToFetch = Array.from(localesSet);
+                    fieldsSet.forEach(f => {
+                        fieldsToSend[f] = viValues[f];
+                    });
+                }
+            }
+
+            const data = await postJson(urls.fields, {
+                fields: fieldsToSend,
+                locales: localesToFetch,
+                slug_source: hasSlugField ? 'name' : null,
+            });
+
+            const translations = data.translations || {};
+            Object.entries(translations).forEach(([loc, fieldsObj]) => {
+                const locMap = fieldMap[loc];
+                if (!locMap || !fieldsObj) return;
+
+                Object.entries(fieldsObj).forEach(([field, translatedVal]) => {
+                    const targetEl = locMap[field];
+                    if (!targetEl) return;
+                    if (!effectiveForce && !isEmptyContent(getFieldValue(targetEl))) return;
+                    if (translatedVal !== '' && translatedVal !== null && translatedVal !== undefined) {
+                        setFieldValue(targetEl, translatedVal);
+                    }
+                });
+            });
+
+            return { translated: true };
+        }
+
+        document.addEventListener('click', async function (e) {
+            // 1. Per-row translate button on list tables
+            const itemBtn = e.target.closest('.js-auto-translate-item');
+            if (itemBtn) {
+                e.preventDefault();
+                if (itemBtn.disabled) return;
+
+                const model = itemBtn.getAttribute('data-model');
+                const id = Number(itemBtn.getAttribute('data-id'));
+                const hasAll = itemBtn.getAttribute('data-has-all') === '1';
+                let force = false;
+
+                if (hasAll) {
+                    const ok = confirm(`Mục #${id} đã có đủ 5 ngôn ngữ.\nBạn có muốn dịch lại từ Tiếng Việt và ghi đè bản dịch hiện tại không?`);
+                    if (!ok) return;
+                    force = true;
+                }
+
+                const origHtml = itemBtn.innerHTML;
+                itemBtn.disabled = true;
+                itemBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span> <span>Đang dịch...</span>';
+
+                try {
+                    const res = await postJson(urls.item, { model, id, force });
+                    updateRowBadges(model, id, res.has_translations, res.slugs);
+                    window.showAdminToast(`Đã dịch tự động thành công #${id} sang EN, ZH, KO, JA!`, 'success');
+                } catch (err) {
+                    window.showAdminToast(err.message || 'Không thể dịch tự động. Vui lòng thử lại.', 'danger');
+                } finally {
+                    itemBtn.disabled = false;
+                    itemBtn.innerHTML = origHtml;
+                }
+                return;
+            }
+
+            // 2. Topbar bulk translate button on list pages
+            const bulkBtn = e.target.closest('.js-auto-translate-bulk');
+            if (bulkBtn) {
+                e.preventDefault();
+                if (bulkBtn.disabled) return;
+
+                const model = bulkBtn.getAttribute('data-model');
+                const type = bulkBtn.getAttribute('data-type') || '';
+                const label = bulkBtn.getAttribute('data-label') || 'bản ghi';
+                const origHtml = bulkBtn.innerHTML;
+
+                bulkBtn.disabled = true;
+                bulkBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span> <span>Đang kiểm tra...</span>';
+
+                try {
+                    const qs = new URLSearchParams({ model });
+                    if (type) qs.set('type', type);
+                    const checkRes = await fetch(`${urls.pending}?${qs.toString()}`, {
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                    });
+                    const checkData = await checkRes.json().catch(() => ({}));
+                    if (!checkRes.ok) {
+                        throw new Error(checkData.message || 'Không thể kiểm tra danh sách cần dịch.');
+                    }
+
+                    const ids = checkData.ids || [];
+                    if (ids.length === 0) {
+                        window.showAdminToast(`Tất cả ${label} đều đã có đủ 5 ngôn ngữ! (Bấm nút "Dịch" ở từng dòng nếu muốn dịch ghi đè).`, 'info');
+                        return;
+                    }
+
+                    const ok = confirm(`Tìm thấy ${ids.length} ${label} chưa đủ 5 ngôn ngữ.\nBắt đầu tự động dịch từ Tiếng Việt sang EN, ZH, KO, JA?`);
+                    if (!ok) return;
+
+                    let doneCount = 0;
+                    for (let i = 0; i < ids.length; i++) {
+                        const curId = ids[i];
+                        bulkBtn.innerHTML = `<span class="spinner-border spinner-border-sm" role="status"></span> <span>Đang dịch ${i + 1}/${ids.length}...</span>`;
+                        try {
+                            const itemRes = await postJson(urls.item, { model, id: curId, force: false });
+                            updateRowBadges(model, curId, itemRes.has_translations, itemRes.slugs);
+                            doneCount++;
+                        } catch (itemErr) {
+                            console.error(`Auto-translate error on ${model} #${curId}:`, itemErr);
+                        }
+                    }
+
+                    window.showAdminToast(`Hoàn tất! Đã dịch tự động ${doneCount}/${ids.length} ${label}.`, doneCount > 0 ? 'success' : 'warning');
+                } catch (err) {
+                    window.showAdminToast(err.message || 'Có lỗi xảy ra khi dịch hàng loạt.', 'danger');
+                } finally {
+                    bulkBtn.disabled = false;
+                    bulkBtn.innerHTML = origHtml;
+                }
+                return;
+            }
+
+            // 3. In-form scope translate button (main form or single Section modal)
+            const formBtn = e.target.closest('.js-auto-translate-form');
+            if (formBtn) {
+                e.preventDefault();
+                const scopeEl = formBtn.closest('.js-lang-tabs-scope');
+                if (!scopeEl) return;
+
+                const force = formBtn.getAttribute('data-force') === '1';
+                if (force) {
+                    const ok = confirm('Dịch lại từ Tiếng Việt và ghi đè toàn bộ nội dung EN, ZH, KO, JA hiện có trong khung này?');
+                    if (!ok) return;
+                }
+
+                const btnGroup = formBtn.closest('.btn-group');
+                const mainTrigger = btnGroup?.querySelector('button.js-auto-translate-form') || formBtn;
+                const toggleTrigger = btnGroup?.querySelector('.dropdown-toggle-split');
+                const origHtml = mainTrigger.innerHTML;
+
+                mainTrigger.disabled = true;
+                if (toggleTrigger) toggleTrigger.disabled = true;
+                mainTrigger.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span> <span>Đang dịch...</span>';
+
+                try {
+                    const result = await translateScope(scopeEl, force, { askOverwriteIfFull: !force });
+                    if (result.translated) {
+                        window.showAdminToast('Đã dịch tự động sang EN, ZH, KO, JA! Nhớ bấm "Lưu lại" để lưu thay đổi.', 'success');
+                    }
+                } catch (err) {
+                    window.showAdminToast(err.message || 'Không thể dịch tự động. Vui lòng thử lại.', 'danger');
+                } finally {
+                    mainTrigger.disabled = false;
+                    if (toggleTrigger) toggleTrigger.disabled = false;
+                    mainTrigger.innerHTML = origHtml;
+                }
+                return;
+            }
+
+            // 4. Translate ALL Sections button on Project form
+            const allSecBtn = e.target.closest('.js-auto-translate-all-sections');
+            if (allSecBtn) {
+                e.preventDefault();
+                const scopes = Array.from(document.querySelectorAll('#sections-list .js-lang-tabs-scope, #new-sections-container .js-lang-tabs-scope'));
+                if (scopes.length === 0) {
+                    window.showAdminToast('Chưa có Section nào để dịch.', 'info');
+                    return;
+                }
+
+                const force = allSecBtn.getAttribute('data-force') === '1';
+                if (force) {
+                    const ok = confirm(`Dịch lại từ Tiếng Việt và ghi đè toàn bộ ${scopes.length} Section sang EN, ZH, KO, JA?`);
+                    if (!ok) return;
+                }
+
+                const btnGroup = allSecBtn.closest('.btn-group');
+                const mainTrigger = btnGroup?.querySelector('button.js-auto-translate-all-sections') || allSecBtn;
+                const toggleTrigger = btnGroup?.querySelector('.dropdown-toggle-split');
+                const origHtml = mainTrigger.innerHTML;
+
+                mainTrigger.disabled = true;
+                if (toggleTrigger) toggleTrigger.disabled = true;
+
+                let translatedCount = 0;
+                try {
+                    for (let i = 0; i < scopes.length; i++) {
+                        mainTrigger.innerHTML = `<span class="spinner-border spinner-border-sm" role="status"></span> <span>Đang dịch Section ${i + 1}/${scopes.length}...</span>`;
+                        const res = await translateScope(scopes[i], force, {
+                            silentEmpty: true,
+                            askOverwriteIfFull: false,
+                        });
+                        if (res.translated) translatedCount++;
+                    }
+
+                    if (translatedCount > 0) {
+                        window.showAdminToast(`Đã dịch tự động ${translatedCount} Section! Nhớ bấm "Lưu lại" ở góc trên để lưu.`, 'success');
+                    } else {
+                        window.showAdminToast('Các Section đều đã có đủ nội dung 5 ngôn ngữ (chọn "Dịch lại & ghi đè" ở mũi tên ▾ nếu muốn dịch đè).', 'info');
+                    }
+                } catch (err) {
+                    window.showAdminToast(err.message || 'Có lỗi xảy ra khi dịch các Section.', 'danger');
+                } finally {
+                    mainTrigger.disabled = false;
+                    if (toggleTrigger) toggleTrigger.disabled = false;
+                    mainTrigger.innerHTML = origHtml;
+                }
             }
         });
     })();

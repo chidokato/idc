@@ -2,6 +2,15 @@
 @section('page_title', $type === 'Product' ? 'Quản lý Dự án BĐS' : 'Quản lý Tin tức')
 
 @section('topbar_actions')
+    <button type="button"
+            class="btn btn-soft-info btn-sm d-inline-flex align-items-center gap-1 js-auto-translate-bulk"
+            data-model="post"
+            data-type="{{ $type }}"
+            data-label="{{ $type === 'Product' ? 'dự án' : 'tin tức' }}"
+            title="Tự động dịch tất cả {{ $type === 'Product' ? 'dự án' : 'tin tức' }} chưa đủ 5 ngôn ngữ">
+        <i class="ri-translate-2"></i>
+        <span>Dịch tự động</span>
+    </button>
     @if($type === 'Product')
         <button type="button"
                 class="btn btn-success btn-sm d-inline-flex align-items-center gap-1"

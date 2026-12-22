@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\SharedDbConfigController;
 use App\Http\Controllers\Admin\SliderController;
 use App\Http\Controllers\Admin\SsoAppController;
+use App\Http\Controllers\Admin\TranslationController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Frontend\HomeController;
 use App\Http\Controllers\SsoController;
@@ -41,6 +42,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
     Route::middleware('admin.auth')->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('translations/pending', [TranslationController::class, 'pending'])->name('translations.pending');
+        Route::post('translations/item', [TranslationController::class, 'translateItem'])->name('translations.item');
+        Route::post('translations/fields', [TranslationController::class, 'translateFields'])->name('translations.fields');
         Route::resource('categories', CategoryController::class)->except(['show']);
         Route::resource('menus', MenuController::class)->except(['show']);
         Route::resource('sliders', SliderController::class)->except(['show']);

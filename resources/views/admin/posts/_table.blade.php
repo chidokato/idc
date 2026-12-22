@@ -14,11 +14,15 @@
                     <th>Danh mục</th>
                     <th>Ngôn ngữ</th>
                     <th>Trạng thái</th>
-                    <th class="text-end" style="width: 150px;">Thao tác</th>
+                    <th class="text-end" style="width: 220px;">Thao tác</th>
                 </tr>
             </thead>
             <tbody>
+                @php $supportedLocaleKeys = array_keys(supported_locales()); @endphp
                 @forelse($items as $item)
+                    @php
+                        $hasAllLocales = collect($supportedLocaleKeys)->every(fn($l) => $item->hasTranslation($l));
+                    @endphp
                     <tr>
                         <td class="text-muted fw-medium">#{{ $item->id }}</td>
                         <td>
@@ -35,9 +39,9 @@
                             <div class="small text-muted">{{ $item->translate('vi')?->slug }}</div>
                         </td>
                         <td class="small">{{ $item->Category?->translate('vi')?->name }}</td>
-                        <td>
-                            @foreach(array_keys(supported_locales()) as $loc)
-                                <span class="badge {{ $item->hasTranslation($loc) ? 'bg-success-subtle text-success' : 'bg-light text-muted border' }}">{{ strtoupper($loc) }}</span>
+                        <td data-locale-badges="post:{{ $item->id }}">
+                            @foreach($supportedLocaleKeys as $loc)
+                                <span class="badge {{ $item->hasTranslation($loc) ? 'bg-success-subtle text-success' : 'bg-light text-muted border' }}" data-locale-badge="{{ $loc }}">{{ strtoupper($loc) }}</span>
                             @endforeach
                         </td>
                         <td>
@@ -50,6 +54,15 @@
                         </td>
                         <td class="text-end text-nowrap">
                             <div class="d-inline-flex gap-1">
+                                <button type="button"
+                                        class="btn btn-sm btn-soft-info d-inline-flex align-items-center gap-1 js-auto-translate-item"
+                                        data-model="post"
+                                        data-id="{{ $item->id }}"
+                                        data-has-all="{{ $hasAllLocales ? '1' : '0' }}"
+                                        title="{{ $hasAllLocales ? 'Đã đủ 5 ngôn ngữ (Bấm để dịch lại từ Tiếng Việt)' : 'Tự động dịch sang EN, ZH, KO, JA' }}">
+                                    <i class="ri-translate-2"></i>
+                                    <span>Dịch</span>
+                                </button>
                                 <a href="{{ route('admin.posts.edit', $item) }}" class="btn btn-sm btn-soft-primary d-inline-flex align-items-center gap-1" title="Chỉnh sửa">
                                     <i class="ri-pencil-line"></i>
                                     <span>Sửa</span>
