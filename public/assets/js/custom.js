@@ -1,25 +1,28 @@
 
- window.addEventListener('scroll', function() {
+window.addEventListener('scroll', function() {
     var header = document.getElementById('header');
-    if (window.scrollY > 0) { // Kiểm tra nếu người dùng lăn chuột xuống quá 50px
+    if (!header) return;
+    if (window.scrollY > 0) {
         header.classList.add('active');
     } else {
         header.classList.remove('active');
     }
 });
 
-
-
 var mainMenu = document.getElementById('navbarToggler');
-    mainMenu.onclick = function() {toggleActive()}
-    function toggleActive() {
-      mainMenu.classList.toggle("active");
-      document.querySelector('header').classList.toggle("show");
-    }
-    
-
+if (mainMenu) {
+    mainMenu.onclick = function() { toggleActive(); };
+}
+function toggleActive() {
+    if (!mainMenu) return;
+    mainMenu.classList.toggle("active");
+    var hdr = document.querySelector('header');
+    if (hdr) hdr.classList.toggle("show");
+}
 
 function myFunctLink(element) {
-  location.href = element.attributes.href.value;
+    if (element && element.attributes && element.attributes.href) {
+        location.href = element.attributes.href.value;
+    }
 }
 

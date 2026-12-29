@@ -66,7 +66,7 @@
     {!! $setting->header !!}
 </head>
 
-<body>
+<body class="@yield('body_class')">
     @include('layout.header')
 
     @yield('content')
@@ -82,7 +82,7 @@
     <script src="assets/js/bootstrap.bundle.min.js"></script>
     <script src="assets/js/swiper-bundle.min.js"></script>
     <script src="assets/js/simpleLightbox.min.js"></script>
-    <script src="assets/js/custom.js?v=30"></script>
+    <script src="assets/js/custom.js?v=31"></script>
     <script src="assets/js/popup.js?v=30"></script>
     
     <script src="http://ajax.aspnetcdn.com/ajax/jquery.validate/1.9/jquery.validate.min.js" type="text/javascript"></script>

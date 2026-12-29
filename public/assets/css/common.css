@@ -3,13 +3,16 @@
 /*------------------- 1.Common --------------------*/
 
 :root {
-	--main-color:#1a2c5e;
-	--sub-color:#b1934d;
+	--main-color:#1b2c5d;
+	--main-dark:#0e1d3f;
+	--sub-color:#c99a2e;
+	--gold-start:#7d4f1a;
+	--gold-end:#fcdf00;
 	--light-color:#fff;
 
-	--body-fontface:'arial';
-	--title-fontface:'arial';
-	--subtitle-fontface:'arial';
+	--body-fontface:'SVN-Gotham', 'SVN_GOTHAM', 'Montserrat', 'arial', sans-serif;
+	--title-fontface:'SVN-Gotham', 'SVN_GOTHAM', 'Montserrat', 'arial', sans-serif;
+	--subtitle-fontface:'SVN-Gotham', 'SVN_GOTHAM', 'Montserrat', 'arial', sans-serif;
 }
 
 

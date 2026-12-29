@@ -16,7 +16,7 @@ class HomeController extends Controller
     public function index()
     {
         $slider = Slider::with('translations')->orderBy('id', 'desc')->get();
-        $product = Post::with(['translations', 'Category.translations', 'Province.translations', 'District', 'Ward', 'Street'])
+        $product = Post::with(['translations', 'Category.translations', 'Province.translations'])
             ->where('hot', 'true')
             ->where('status', 'true')
             ->where('sort_by', 'Product')
@@ -24,16 +24,35 @@ class HomeController extends Controller
             ->orderBy('id', 'desc')
             ->take(8)
             ->get();
+        $allProjects = Post::with(['translations', 'Category.translations', 'Province.translations'])
+            ->where('status', 'true')
+            ->where('sort_by', 'Product')
+            ->orderByRaw("CASE WHEN hot = 'true' THEN 0 ELSE 1 END")
+            ->orderBy('updated_at', 'desc')
+            ->orderBy('id', 'desc')
+            ->get();
         $news = Post::with(['translations', 'Category.translations'])
             ->where('sort_by', 'News')
             ->where('status', 'true')
             ->orderBy('updated_at', 'desc')
             ->orderBy('id', 'desc')
-            ->take(5)
+            ->take(8)
             ->get();
-        $provinces = Province::with('translations')->where('home', 'true')->get();
+        $provinces = Province::with(['translations', 'Post' => function ($q) {
+                $q->where('status', 'true')->where('sort_by', 'Product');
+            }])
+            ->where('home', 'true')
+            ->get()
+            ->sortByDesc(fn($p) => $p->Post->count())
+            ->values();
+        $categories = Category::with('translations')
+            ->where('sort_by', 'Product')
+            ->where('parent', '>', 0)
+            ->orderBy('id', 'asc')
+            ->get();
+        $totalProjects = $allProjects->count();
 
-        return view('pages.home', compact('slider', 'product', 'news', 'provinces'));
+        return view('pages.home', compact('slider', 'product', 'allProjects', 'news', 'provinces', 'categories', 'totalProjects'));
     }
 
     public function category(Request $request, $slug)
